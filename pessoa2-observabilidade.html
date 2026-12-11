@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observabilidade — Amazon CloudWatch Logs & AWS X-Ray Tracing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #030711;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100%; overflow: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Grade sutil de fundo da Escola da Nuvem */
+    .bg-grid {
+      background-color: #050b18;
+      background-image:
+        linear-gradient(to right, rgba(0, 210, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 210, 255, 0.045) 1px, transparent 1px);
+      background-size: 26px 26px;
+    }
+
+    /* Transições suaves */
+    #traceRunner {
+      transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fly-badge {
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-fill {
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
+    }
+
+    @keyframes pulseMagenta {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.35); }
+      50% { box-shadow: 0 0 18px 2px rgba(236, 72, 153, 0.55); }
+    }
+    @keyframes pulseCyan {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 210, 255, 0.35); }
+      50% { box-shadow: 0 0 18px 2px rgba(0, 210, 255, 0.55); }
+    }
+    @keyframes pulseAmber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+      50% { box-shadow: 0 0 20px 3px rgba(245, 158, 11, 0.65); }
+    }
+    .glow-magenta { animation: pulseMagenta 2s infinite ease-in-out; }
+    .glow-cyan { animation: pulseCyan 2s infinite ease-in-out; }
+    .glow-amber { animation: pulseAmber 1.4s infinite ease-in-out; }
+  </style>
+</head>
+<body class="p-1.5">
+
+  <!-- WIDGET COMPACTO (428px exatos de altura, zero scroll, zero sobreposição) -->
+  <div class="w-full max-w-5xl bg-grid border border-[#00d2ff]/30 rounded-2xl shadow-[0_22px_55px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col justify-between" style="height: 428px;">
+
+    <!-- 1. CABEÇALHO SLIM -->
+    <header class="px-4 py-2 bg-[#040915]/95 border-b border-[#00d2ff]/20 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Logotipo Oficial Escola da Nuvem -->
+        <div class="flex items-center bg-[#08152e] px-2.5 py-1 rounded-lg border border-[#00d2ff]/25 shrink-0">
+          <svg width="90" height="25" viewBox="0 0 220 66" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="ednGrad" x1="88" y1="20" x2="205" y2="60" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#10b981" />
+                <stop offset="55%" stop-color="#00d2ff" />
+                <stop offset="100%" stop-color="#0095ff" />
+              </linearGradient>
+            </defs>
+            <text x="4" y="21" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="22">escola</text>
+            <text x="4" y="41" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="22">da</text>
+            <text x="4" y="61" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="22">nuvem.</text>
+            <path d="M98 40C98 31.5 104.8 25 113.2 25C119.5 25 124.9 28.7 127.3 34.1C129.3 33.1 131.6 32.6 134 32.6C141.7 32.6 148 38.5 148.6 46C154.6 47.3 159 52.6 159 58.9C159 66.1 153.1 67 145.8 67H114"
+                  stroke="url(#ednGrad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(-4, -4)" />
+          </svg>
+        </div>
+        <h1 class="text-xs sm:text-base font-extrabold text-white tracking-tight truncate">
+          Observabilidade: <span class="text-pink-400">CloudWatch Logs</span> &amp; <span class="text-[#00d2ff]">AWS X-Ray</span>
+        </h1>
+      </div>
+
+      <!-- Badge Free Tier -->
+      <div class="mono text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold shrink-0">
+        $0 (Free Tier: 5GB Logs • 100k Traces)
+      </div>
+    </header>
+
+    <!-- 2. SUB-BARRA DE LEGENDA DINÂMICA (1 LINHA) -->
+    <div class="px-4 py-1.5 bg-[#081226] border-b border-slate-800/90 flex items-center justify-between text-xs shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-[#00d2ff] shrink-0"></span>
+        <p id="captionBar" class="text-slate-200 font-medium truncate">
+          Demonstração CloudWatch &amp; X-Ray em execução automática...
+        </p>
+      </div>
+      <span id="latencySummaryPill" class="mono text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 shrink-0 ml-2">
+        Trace Total: 50ms
+      </span>
+    </div>
+
+    <!-- 3. PALCO PRINCIPAL (3 COLUNAS FIXAS 218px + ESTEIRA DE TRACE ABAIXO) -->
+    <div class="flex-1 px-3 sm:px-4 py-2 flex flex-col justify-between gap-2 overflow-hidden select-none">
+
+      <!-- GRID HORIZONTAL DE 3 COLUNAS INDEPENDENTES -->
+      <div class="grid grid-cols-12 gap-2.5 items-stretch h-[218px] shrink-0">
+
+        <!-- ===============================================================
+             COLUNA 1 (Cols 1-3): PORTEIRO LAMBDA (EMISSOR DE TELEMETRIA)
+             =============================================================== -->
+        <div id="porterCard" class="col-span-3 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">1. Porteiro Lambda</span>
+            <span class="text-[9px] mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">Emissor</span>
+          </div>
+
+          <!-- Boneco Porteiro SVG -->
+          <div class="flex flex-col items-center justify-center my-auto relative">
+            <svg width="64" height="84" viewBox="0 0 96 124" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="82" width="76" height="34" rx="8" fill="#0b1d4d" stroke="#f59e0b" stroke-width="2" />
+              <text x="48" y="103" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10">LAMBDA</text>
+              <rect x="27" y="45" width="42" height="36" rx="10" fill="#0f296e" stroke="#38bdf8" stroke-width="2" />
+              <polygon points="48,49 44,67 48,73 52,67" fill="#00d2ff" />
+              <circle cx="48" cy="26" r="14" fill="#fde68a" stroke="#f59e0b" stroke-width="2" />
+              <path d="M32 18C32 11 64 11 64 18H32Z" fill="#050b18" stroke="#f59e0b" stroke-width="1.8" />
+              <rect x="29" y="17" width="38" height="3.5" rx="1.5" fill="#f59e0b" />
+              <circle cx="43" cy="25" r="2" fill="#0f172a" />
+              <circle cx="53" cy="25" r="2" fill="#0f172a" />
+              <path d="M43 31C45 33 51 33 53 31" stroke="#0f172a" stroke-width="2" stroke-linecap="round" />
+            </svg>
+
+            <!-- Cópia Carbono Voando para o Escrivão (CloudWatch) -->
+            <div id="carbonCopyFly" class="opacity-0 scale-75 fly-badge absolute -right-12 top-5 z-20 px-2 py-0.5 rounded bg-pink-500 text-white mono text-[9px] font-extrabold shadow-[0_0_14px_rgba(236,72,153,0.9)] whitespace-nowrap">
+              📄 Cópia Log ➔
+            </div>
+          </div>
+
+          <div id="porterSpeech" class="text-[10px] text-slate-300 font-medium text-center truncate">
+            🪪 Crachá #9f8a emitido
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             COLUNA 2 (Cols 4-7): ESCRIVÃO / LIVRO DE AUDITORIA (CLOUDWATCH LOGS)
+             =============================================================== -->
+        <div id="cwCard" class="col-span-4 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-pink-400">2. CloudWatch Logs</span>
+            <span class="text-[9px] mono px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-300 border border-pink-400/30">Auditoria</span>
+          </div>
+
+          <!-- Personagem Escrivão SVG + Livro de Ocorrências Digital -->
+          <div class="flex items-center gap-2 my-auto">
+            <!-- SVG Escrivão / Auditor com Óculos e Prancheta -->
+            <svg width="56" height="82" viewBox="0 0 92 126" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+              <rect x="8" y="84" width="76" height="34" rx="8" fill="#230b24" stroke="#ec4899" stroke-width="2" />
+              <text x="46" y="105" text-anchor="middle" fill="#f472b6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5">LOGS AUDIT</text>
+              <rect x="25" y="46" width="42" height="36" rx="10" fill="#3b0d3e" stroke="#f472b6" stroke-width="2" />
+              <!-- Prancheta luminosa na mão -->
+              <rect x="52" y="52" width="22" height="26" rx="4" fill="#050b18" stroke="#ec4899" stroke-width="2" />
+              <line x1="56" y1="59" x2="70" y2="59" stroke="#f472b6" stroke-width="1.8" />
+              <line x1="56" y1="65" x2="68" y2="65" stroke="#00d2ff" stroke-width="1.8" />
+              <line x1="56" y1="71" x2="66" y2="71" stroke="#f472b6" stroke-width="1.8" />
+              <!-- Cabeça + Óculos de Auditor -->
+              <circle cx="46" cy="26" r="14" fill="#fde68a" stroke="#ec4899" stroke-width="2" />
+              <rect x="36" y="21" width="8" height="6" rx="1.5" fill="#050b18" stroke="#ec4899" stroke-width="1.5" />
+              <rect x="48" y="21" width="8" height="6" rx="1.5" fill="#050b18" stroke="#ec4899" stroke-width="1.5" />
+              <line x1="44" y1="24" x2="48" y2="24" stroke="#ec4899" stroke-width="1.5" />
+              <path d="M41 32C43 34 49 34 51 32" stroke="#0f172a" stroke-width="2" stroke-linecap="round" />
+            </svg>
+
+            <!-- Terminal Imutável de Registro -->
+            <div id="auditLogBox" class="flex-1 bg-[#040812] border border-pink-500/35 rounded-lg p-2 mono text-[9.5px] leading-snug overflow-hidden">
+              <div class="text-pink-400 font-bold border-b border-pink-500/20 pb-0.5 mb-1 flex justify-between">
+                <span>LIVRO DE OCORRÊNCIAS</span>
+                <span id="logBadge" class="text-[8.5px] text-slate-400">STANDBY</span>
+              </div>
+              <div id="logLines" class="text-slate-300 space-y-0.5">
+                <div><span class="text-pink-400">user:</span> usuario-102</div>
+                <div><span class="text-pink-400">uuid:</span> 9f8a-42c1</div>
+                <div><span class="text-pink-400">ttl:</span> 300s (5 min)</div>
+                <div><span class="text-pink-400">ip:</span> 187.45.12.8</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="cwSpeech" class="text-[10px] text-pink-200/85 font-medium text-center truncate">
+            📖 Registro imutável: quem pediu, quando e de qual IP
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             COLUNA 3 (Cols 8-12): INSPETOR RAIO-X & WATERFALL (AWS X-RAY)
+             =============================================================== -->
+        <div id="xrayCard" class="col-span-5 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#00d2ff]">3. AWS X-Ray Tracing</span>
+            <span id="xrayTotalTag" class="text-[9px] mono px-1.5 py-0.5 rounded bg-[#00d2ff]/15 text-[#00d2ff] border border-[#00d2ff]/35 font-bold">Total: 50ms</span>
+          </div>
+
+          <!-- Personagem Inspetor Raio-X + Barras Waterfall -->
+          <div class="flex items-center gap-2.5 my-auto">
+            <!-- SVG Inspetor com Visor/Scanner Raio-X -->
+            <svg width="56" height="82" viewBox="0 0 92 126" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+              <rect x="8" y="84" width="76" height="34" rx="8" fill="#071d36" stroke="#00d2ff" stroke-width="2" />
+              <text x="46" y="105" text-anchor="middle" fill="#00d2ff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5">X-RAY SCAN</text>
+              <rect x="25" y="46" width="42" height="36" rx="10" fill="#0a294d" stroke="#38bdf8" stroke-width="2" />
+              <!-- Cronômetro no peito -->
+              <circle cx="46" cy="63" r="9" fill="#050b18" stroke="#00d2ff" stroke-width="2" />
+              <line x1="46" y1="63" x2="46" y2="57" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" />
+              <line x1="46" y1="63" x2="50" y2="63" stroke="#00d2ff" stroke-width="2" stroke-linecap="round" />
+              <!-- Cabeça + Visor Scanner Ciano -->
+              <circle cx="46" cy="26" r="14" fill="#fde68a" stroke="#00d2ff" stroke-width="2" />
+              <rect x="33" y="20" width="26" height="7" rx="3" fill="#00d2ff" fill-opacity="0.85" stroke="#ffffff" stroke-width="1" />
+              <path d="M41 32C43 34 49 34 51 32" stroke="#0f172a" stroke-width="2" stroke-linecap="round" />
+            </svg>
+
+            <!-- Gráfico Waterfall de Latência (3 Etapas) -->
+            <div class="flex-1 bg-[#040812] border border-[#00d2ff]/30 rounded-lg p-2 flex flex-col gap-1.5">
+              <!-- Etapa 1: API Gateway -->
+              <div>
+                <div class="flex justify-between mono text-[9px] mb-0.5">
+                  <span class="text-slate-300">1. Interfone (API GW)</span>
+                  <span id="msApiGw" class="text-[#00d2ff] font-bold">12ms</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="barApiGw" class="bar-fill h-full bg-[#00d2ff] rounded-full" style="width: 24%;"></div>
+                </div>
+              </div>
+
+              <!-- Etapa 2: AWS Lambda -->
+              <div>
+                <div class="flex justify-between mono text-[9px] mb-0.5">
+                  <span class="text-slate-300">2. Porteiro (Lambda)</span>
+                  <span id="msLambda" class="text-[#00d2ff] font-bold">22ms</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="barLambda" class="bar-fill h-full bg-[#00d2ff] rounded-full" style="width: 44%;"></div>
+                </div>
+              </div>
+
+              <!-- Etapa 3: AWS STS -->
+              <div>
+                <div class="flex justify-between mono text-[9px] mb-0.5">
+                  <span id="lblSts" class="text-slate-300">3. Chaves (AWS STS)</span>
+                  <span id="msSts" class="text-emerald-400 font-bold">16ms</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="barSts" class="bar-fill h-full bg-emerald-400 rounded-full" style="width: 32%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="xraySpeech" class="text-[10px] text-cyan-200/85 font-medium text-center truncate">
+            ⏱️ Cronômetro ponta a ponta: identifica onde está a lentidão
+          </div>
+        </div>
+
+      </div>
+
+      <!-- =====================================================================
+           FAIXA INFERIOR EXCLUSIVA: ESTEIRA DO TÚNEL DE RAIO-X (TRACE TIMELINE)
+           ===================================================================== -->
+      <div class="relative flex-1 bg-[#030712] border border-dashed border-[#00d2ff]/35 rounded-xl px-4 flex flex-col justify-center overflow-hidden">
+        
+        <!-- Marcadores Fixos das 3 Estações no Túnel -->
+        <div class="w-full flex items-center justify-between text-[10px] mono px-2 mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#00d2ff]"></span>
+            <span class="text-slate-300 font-bold">Interfone (API GW • 12ms)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#00d2ff]"></span>
+            <span class="text-slate-300 font-bold">Porteiro (Lambda • 22ms)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="stsNodeDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="stsNodeText" class="text-slate-300 font-bold">Central Chaves (STS • 16ms)</span>
+          </div>
+        </div>
+
+        <!-- Trilho do Túnel de Raio-X -->
+        <div class="relative w-full h-7 bg-[#081226] border border-slate-800 rounded-lg flex items-center px-2">
+          <div class="w-full h-0.5 bg-gradient-to-r from-[#00d2ff] via-pink-500 to-emerald-400 opacity-50"></div>
+
+          <!-- Pacote / Sonda de Raio-X Deslizando pela Esteira -->
+          <div id="traceRunner" style="left: 8px;" class="absolute top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#00d2ff] text-slate-950 mono text-[10px] font-extrabold shadow-[0_0_14px_rgba(0,210,255,0.85)] whitespace-nowrap">
+            <span>📡 Trace #9f8a</span>
+            <span id="runnerTimer" class="bg-slate-950/20 px-1 rounded">0ms</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- 4. BARRA INFERIOR DE CONTROLES COMPACTA (OCULTA NA APRESENTAÇÃO) -->
+    <footer class="hidden px-3 sm:px-4 py-2 bg-[#040915]/95 border-t border-[#00d2ff]/20 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnStep1" onclick="runStep(1)" class="step-btn px-2.5 py-1.5 rounded-lg bg-[#0b1942] hover:bg-[#00d2ff]/20 border border-[#00d2ff]/35 text-[11px] font-bold text-white transition cursor-pointer">
+          1. Emitir Crachá
+        </button>
+        <button id="btnStep2" onclick="runStep(2)" class="step-btn px-2.5 py-1.5 rounded-lg bg-[#0b1942] hover:bg-pink-500/20 border border-pink-500/40 text-[11px] font-bold text-pink-300 transition cursor-pointer">
+          2. Gravar Auditoria (CloudWatch)
+        </button>
+        <button id="btnStep3" onclick="runStep(3)" class="step-btn px-2.5 py-1.5 rounded-lg bg-[#0b1942] hover:bg-[#00d2ff]/20 border border-[#00d2ff]/40 text-[11px] font-bold text-[#00d2ff] transition cursor-pointer">
+          3. Mapear Latência (X-Ray)
+        </button>
+        <button id="btnAuto" onclick="toggleAuto()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#00d2ff] to-pink-500 hover:brightness-110 text-slate-950 text-[11px] font-extrabold shadow transition cursor-pointer">
+          ▶ Fluxo Completo
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button onclick="simulateBottleneck()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-300 text-[11px] font-extrabold transition cursor-pointer">
+          🐢 Simular Gargalo (STS)
+        </button>
+        <button onclick="resetStage()" class="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition cursor-pointer" title="Reiniciar">
+          ↺
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    let autoInterval = null;
+    let stepTimers = [];
+
+    function scheduleStepTimer(fn, delay) {
+      const id = setTimeout(fn, delay);
+      stepTimers.push(id);
+      return id;
+    }
+
+    function clearStepTimers() {
+      stepTimers.forEach(id => clearTimeout(id));
+      stepTimers = [];
+    }
+
+    function setActiveBtn(id) {
+      document.querySelectorAll('.step-btn').forEach(b => {
+        b.classList.remove('ring-2', 'ring-[#00d2ff]', 'bg-[#00d2ff]/25');
+      });
+      if (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('ring-2', 'ring-[#00d2ff]', 'bg-[#00d2ff]/25');
+      }
+    }
+
+    function setNormalLatencyMetrics() {
+      document.getElementById('msApiGw').textContent = '12ms';
+      document.getElementById('barApiGw').style.width = '24%';
+      document.getElementById('barApiGw').className = 'bar-fill h-full bg-[#00d2ff] rounded-full';
+
+      document.getElementById('msLambda').textContent = '22ms';
+      document.getElementById('barLambda').style.width = '44%';
+      document.getElementById('barLambda').className = 'bar-fill h-full bg-[#00d2ff] rounded-full';
+
+      document.getElementById('lblSts').textContent = '3. Chaves (AWS STS)';
+      document.getElementById('lblSts').className = 'text-slate-300';
+      document.getElementById('msSts').textContent = '16ms';
+      document.getElementById('msSts').className = 'text-emerald-400 font-bold';
+      document.getElementById('barSts').style.width = '32%';
+      document.getElementById('barSts').className = 'bar-fill h-full bg-emerald-400 rounded-full';
+
+      document.getElementById('xrayTotalTag').textContent = 'Total: 50ms';
+      document.getElementById('xrayTotalTag').className = 'text-[9px] mono px-1.5 py-0.5 rounded bg-[#00d2ff]/15 text-[#00d2ff] border border-[#00d2ff]/35 font-bold';
+
+      document.getElementById('latencySummaryPill').textContent = 'Trace Total: 50ms';
+      document.getElementById('latencySummaryPill').className = 'mono text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 shrink-0 ml-2';
+
+      document.getElementById('stsNodeDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+      document.getElementById('stsNodeText').textContent = 'Central Chaves (STS • 16ms)';
+      document.getElementById('stsNodeText').className = 'text-slate-300 font-bold';
+    }
+
+    function runStep(step) {
+      setNormalLatencyMetrics();
+
+      const caption = document.getElementById('captionBar');
+      const dot = document.getElementById('statusDot');
+      const porterCard = document.getElementById('porterCard');
+      const cwCard = document.getElementById('cwCard');
+      const xrayCard = document.getElementById('xrayCard');
+      const carbonFly = document.getElementById('carbonCopyFly');
+      const runner = document.getElementById('traceRunner');
+      const timer = document.getElementById('runnerTimer');
+
+      porterCard.className = 'col-span-3 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300';
+      cwCard.className = 'col-span-4 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300';
+      xrayCard.className = 'col-span-5 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300';
+
+      if (step === 1) {
+        setActiveBtn('btnStep1');
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0';
+        caption.innerHTML = '<strong>1. Emitir Crachá:</strong> O Porteiro Lambda gera a Presigned URL (<span class="mono text-amber-300">#9f8a</span>) e dispara cópia de auditoria e telemetria.';
+
+        document.getElementById('logBadge').textContent = 'STANDBY';
+        document.getElementById('logBadge').className = 'text-[8.5px] text-slate-400';
+        document.getElementById('cwSpeech').textContent = '📖 Registro imutável: quem pediu, quando e de qual IP';
+        document.getElementById('xraySpeech').textContent = '⏱️ Cronômetro ponta a ponta: identifica onde está a lentidão';
+
+        porterCard.className = 'col-span-3 bg-[#091326]/95 border-2 border-amber-400 rounded-xl p-2.5 flex flex-col justify-between relative glow-amber transition-all duration-300';
+        document.getElementById('porterSpeech').innerHTML = '🪪 <strong class="text-amber-300">Emitindo #9f8a</strong> + enviando logs';
+
+        carbonFly.style.opacity = '1';
+        carbonFly.style.transform = 'translate(34px, 0px) scale(1)';
+
+        runner.style.left = '8px';
+        runner.className = 'absolute top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#00d2ff] text-slate-950 mono text-[10px] font-extrabold shadow-[0_0_14px_rgba(0,210,255,0.85)] whitespace-nowrap';
+        timer.textContent = '12ms';
+      }
+
+      if (step === 2) {
+        setActiveBtn('btnStep2');
+        dot.className = 'w-2 h-2 rounded-full bg-pink-500 animate-ping shrink-0';
+        caption.innerHTML = '<strong>2. Auditoria (CloudWatch Logs):</strong> Escrivão grava no livro imutável quem pediu (<span class="mono text-pink-300">usuario-102</span>), UUID, TTL e IP.';
+
+        carbonFly.style.opacity = '0';
+        cwCard.className = 'col-span-4 bg-[#091326]/95 border-2 border-pink-500 rounded-xl p-2.5 flex flex-col justify-between relative glow-magenta transition-all duration-300';
+        document.getElementById('logBadge').textContent = 'GRAVADO ✓';
+        document.getElementById('logBadge').className = 'text-[8.5px] text-emerald-400 font-bold';
+        document.getElementById('cwSpeech').innerHTML = '✅ <strong class="text-pink-300">Cópia carbono registrada!</strong> Rastreabilidade total';
+
+        runner.style.left = 'calc(50% - 70px)';
+        timer.textContent = '34ms';
+      }
+
+      if (step === 3) {
+        setActiveBtn('btnStep3');
+        dot.className = 'w-2 h-2 rounded-full bg-[#00d2ff] shrink-0';
+        caption.innerHTML = '<strong>3. Raio-X (AWS X-Ray):</strong> Inspetor cronometra <span class="mono text-[#00d2ff]">API GW (12ms) + Lambda (22ms) + STS (16ms) = 50ms</span> sem gargalos.';
+
+        xrayCard.className = 'col-span-5 bg-[#091326]/95 border-2 border-[#00d2ff] rounded-xl p-2.5 flex flex-col justify-between relative glow-cyan transition-all duration-300';
+        document.getElementById('xraySpeech').innerHTML = '🎯 <strong class="text-[#00d2ff]">Fluxo saudável (50ms)!</strong> Todas as etapas rápidas';
+
+        runner.style.left = 'calc(100% - 148px)';
+        runner.className = 'absolute top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-400 text-slate-950 mono text-[10px] font-extrabold shadow-[0_0_14px_rgba(16,185,129,0.85)] whitespace-nowrap';
+        timer.textContent = '50ms ✓';
+      }
+    }
+
+    function simulateBottleneck(keepAuto = false) {
+      if (!keepAuto) stopAuto();
+      setActiveBtn(null);
+
+      const caption = document.getElementById('captionBar');
+      const dot = document.getElementById('statusDot');
+      const porterCard = document.getElementById('porterCard');
+      const cwCard = document.getElementById('cwCard');
+      const xrayCard = document.getElementById('xrayCard');
+      const runner = document.getElementById('traceRunner');
+      const timer = document.getElementById('runnerTimer');
+
+      porterCard.className = 'col-span-3 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative opacity-85';
+      cwCard.className = 'col-span-4 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative opacity-85';
+      xrayCard.className = 'col-span-5 bg-[#091326]/95 border-2 border-amber-400 rounded-xl p-2.5 flex flex-col justify-between relative glow-amber transition-all duration-300';
+
+      dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0';
+      caption.innerHTML = '🐢 <strong class="text-amber-300">Gargalo Detectado pelo X-Ray:</strong> API GW (12ms) e Lambda (22ms) foram rápidos, mas <strong class="text-amber-300">STS demorou 420ms</strong> (Total: 454ms)!';
+
+      // Atualiza barras waterfall destacando o gargalo no STS
+      document.getElementById('msApiGw').textContent = '12ms';
+      document.getElementById('barApiGw').style.width = '8%';
+
+      document.getElementById('msLambda').textContent = '22ms';
+      document.getElementById('barLambda').style.width = '14%';
+
+      document.getElementById('lblSts').textContent = '3. Chaves (AWS STS) ⚠️ LENTO';
+      document.getElementById('lblSts').className = 'text-amber-300 font-bold';
+      document.getElementById('msSts').textContent = '420ms';
+      document.getElementById('msSts').className = 'text-amber-300 font-extrabold';
+      document.getElementById('barSts').style.width = '94%';
+      document.getElementById('barSts').className = 'bar-fill h-full bg-gradient-to-r from-amber-400 to-rose-500 rounded-full';
+
+      document.getElementById('xrayTotalTag').textContent = 'ALERTA: 454ms';
+      document.getElementById('xrayTotalTag').className = 'text-[9px] mono px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/50 font-extrabold';
+      document.getElementById('xraySpeech').innerHTML = '🚨 <strong class="text-amber-300">Culpado isolado:</strong> atraso na emissão de token STS!';
+
+      document.getElementById('latencySummaryPill').textContent = 'Trace Total: 454ms (Gargalo STS)';
+      document.getElementById('latencySummaryPill').className = 'mono text-[10px] px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold shrink-0 ml-2';
+
+      document.getElementById('stsNodeDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+      document.getElementById('stsNodeText').textContent = 'Central Chaves (STS • 420ms ⚠️)';
+      document.getElementById('stsNodeText').className = 'text-amber-300 font-extrabold';
+
+      runner.style.left = 'calc(100% - 165px)';
+      runner.className = 'absolute top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 mono text-[10px] font-extrabold shadow-[0_0_16px_rgba(245,158,11,0.9)] whitespace-nowrap';
+      timer.textContent = '454ms ⚠️';
+    }
+
+    function runCycle() {
+      clearStepTimers();
+      runStep(1);
+      scheduleStepTimer(() => runStep(2), 2400);
+      scheduleStepTimer(() => runStep(3), 4800);
+      scheduleStepTimer(() => simulateBottleneck(true), 7600);
+    }
+
+    function startAutoLoop() {
+      stopAuto();
+      const btn = document.getElementById('btnAuto');
+      if (btn) btn.textContent = '⏹ Parar';
+      runCycle();
+      autoInterval = setInterval(runCycle, 10800);
+    }
+
+    function toggleAuto() {
+      if (autoInterval) {
+        stopAuto();
+        return;
+      }
+      startAutoLoop();
+    }
+
+    function stopAuto() {
+      clearStepTimers();
+      if (autoInterval) {
+        clearInterval(autoInterval);
+        autoInterval = null;
+      }
+      const btn = document.getElementById('btnAuto');
+      if (btn) btn.textContent = '▶ Fluxo Completo';
+    }
+
+    function resetStage() {
+      stopAuto();
+      setActiveBtn(null);
+      setNormalLatencyMetrics();
+
+      document.getElementById('statusDot').className = 'w-2 h-2 rounded-full bg-[#00d2ff] shrink-0';
+      document.getElementById('captionBar').innerHTML =
+        'Pronto: Clique em <strong class="text-[#00d2ff]">1. Emitir Crachá</strong> ou <strong class="text-amber-400">Simular Gargalo</strong> para ver auditoria e raio-X.';
+
+      document.getElementById('porterCard').className = 'col-span-3 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300';
+      document.getElementById('cwCard').className = 'col-span-4 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300';
+      document.getElementById('xrayCard').className = 'col-span-5 bg-[#091326]/95 border-2 border-slate-700 rounded-xl p-2.5 flex flex-col justify-between relative transition-all duration-300';
+
+      document.getElementById('porterSpeech').textContent = '🪪 Crachá #9f8a emitido';
+      document.getElementById('logBadge').textContent = 'STANDBY';
+      document.getElementById('logBadge').className = 'text-[8.5px] text-slate-400';
+      document.getElementById('cwSpeech').textContent = '📖 Registro imutável: quem pediu, quando e de qual IP';
+      document.getElementById('xraySpeech').textContent = '⏱️ Cronômetro ponta a ponta: identifica onde está a lentidão';
+
+      document.getElementById('carbonCopyFly').style.opacity = '0';
+
+      const runner = document.getElementById('traceRunner');
+      runner.style.left = '8px';
+      runner.className = 'absolute top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#00d2ff] text-slate-950 mono text-[10px] font-extrabold shadow-[0_0_14px_rgba(0,210,255,0.85)] whitespace-nowrap';
+      document.getElementById('runnerTimer').textContent = '0ms';
+    }
+  
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'P2_AUTO_START') {
+        startAutoLoop();
+      } else if (e.data.type === 'P2_AUTO_STOP') {
+        stopAuto();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.parent === window) {
+        startAutoLoop();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (['k', 'l', 'escape', 'w', 'q', 'e', 'r', 't', 'c', '0', 'v', 'h', 'arrowleft', 'arrowright', 'f'].includes(k)) {
+        e.preventDefault();
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'P2_WIDGET_KEY', key: e.key }, '*');
+        }
+      }
+    });
+  </script>
+</body>
+</html>

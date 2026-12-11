@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Roteiro de Apresentação Executiva & Acadêmica - Arquitetura Serverless AWS</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 12mm 15mm 15mm 15mm;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      line-height: 1.45;
+      font-size: 10.5pt;
+      margin: 0;
+      padding: 0;
+    }
+    .page-break {
+      page-break-after: always;
+    }
+    .no-break {
+      page-break-inside: avoid;
+    }
+
+    /* HEADER / CAPA */
+    .header-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 24px 28px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      border-left: 6px solid #f59e0b;
+    }
+    .badge-top {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 8.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 18pt;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+    }
+    .subtitle {
+      color: #94a3b8;
+      font-size: 10.5pt;
+      margin: 0 0 14px 0;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 12px;
+      font-size: 8.5pt;
+    }
+    .meta-item strong {
+      color: #e2e8f0;
+      display: block;
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .meta-item span {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    /* SUMMARY CARDS */
+    .timeline-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .timeline-step {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-top: 4px solid #3b82f6;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 8.5pt;
+    }
+    .timeline-step.active-1 { border-top-color: #3b82f6; }
+    .timeline-step.active-2 { border-top-color: #ec4899; }
+    .timeline-step.active-3 { border-top-color: #f59e0b; }
+    .timeline-step.active-4 { border-top-color: #10b981; }
+    .timeline-step.active-5 { border-top-color: #8b5cf6; }
+    
+    .timeline-step .time {
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 8pt;
+    }
+    .timeline-step .speaker {
+      color: #475569;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .timeline-step .topic {
+      color: #64748b;
+      line-height: 1.25;
+      font-size: 7.5pt;
+    }
+
+    /* SPEAKER SECTIONS */
+    .speaker-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      overflow: hidden;
+    }
+    .speaker-header {
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f1f5f9;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .speaker-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .speaker-number {
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 9pt;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+    .speaker-name {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .speaker-timer {
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 700;
+      font-size: 8.5pt;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .speaker-body {
+      padding: 14px 16px;
+    }
+    
+    .topic-highlight {
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+
+    /* CALLOUT BOXES */
+    .box-what-happens {
+      background: #f8fafc;
+      border-left: 3px solid #3b82f6;
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 10px;
+      font-size: 9.5pt;
+    }
+    .box-what-happens strong {
+      color: #1d4ed8;
+      display: block;
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+
+    .box-pitch {
+      background: #f0fdf4;
+      border-left: 3px solid #10b981;
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 10px;
+      font-size: 9.5pt;
+    }
+    .box-pitch strong {
+      color: #047857;
+      display: block;
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+
+    .box-speaker-script {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 3px solid #f59e0b;
+      padding: 10px 12px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      font-size: 9.5pt;
+      color: #78350f;
+    }
+    .box-speaker-script strong {
+      color: #b45309;
+      display: block;
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .box-demo {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 5px;
+      padding: 8px 10px;
+      font-size: 8.5pt;
+    }
+    .box-demo strong {
+      color: #1e40af;
+      display: block;
+      font-size: 7.5pt;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .box-qa {
+      background: #fdf2f8;
+      border: 1px solid #fbcfe8;
+      border-radius: 5px;
+      padding: 8px 10px;
+      font-size: 8.5pt;
+    }
+    .box-qa strong {
+      color: #9d174d;
+      display: block;
+      font-size: 7.5pt;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    /* FOOTER */
+    .doc-footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+      margin-top: 15px;
+      font-size: 7.5pt;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO / HEADER -->
+  <div class="header-banner">
+    <div class="badge-top">Guia de Apresentação Acadêmica & Pitch Executivo</div>
+    <h1>Simulador de Arquitetura AWS: Gestão de Documentos para IA</h1>
+    <div class="subtitle">Roteiro Cronometrado para 5 Apresentadores • Duração Máxima: 15 Minutos • Foco no Professor Avaliador</div>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <strong>Público Avaliador:</strong>
+        <span>Professor / Banca Técnica</span>
+      </div>
+      <div class="meta-item">
+        <strong>Formato:</strong>
+        <span>5 Apresentadores (3 min cada)</span>
+      </div>
+      <div class="meta-item">
+        <strong>Padrão Técnico:</strong>
+        <span>AWS Well-Architected 6 Pilares</span>
+      </div>
+      <div class="meta-item">
+        <strong>Solução no Ar:</strong>
+        <span>http://localhost:3000</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRONOGRAMA GERAL -->
+  <div class="timeline-bar">
+    <div class="timeline-step active-1">
+      <div class="time"><span>00:00 - 03:00</span> <span>3 min</span></div>
+      <div class="speaker">Apresentador 1</div>
+      <div class="topic">Problema, Gargalos do EC2 Legado & Proposta Serverless</div>
+    </div>
+    <div class="timeline-step active-2">
+      <div class="time"><span>03:00 - 06:00</span> <span>3 min</span></div>
+      <div class="speaker">Apresentador 2</div>
+      <div class="topic">Borda, Zero-Trust, Cognito & Presigned URLs no S3</div>
+    </div>
+    <div class="timeline-step active-3">
+      <div class="time"><span>06:00 - 09:00</span> <span>3 min</span></div>
+      <div class="speaker">Apresentador 3</div>
+      <div class="topic">EventBridge, Step Functions & Pipeline de IA (Textract/Bedrock)</div>
+    </div>
+    <div class="timeline-step active-4">
+      <div class="time"><span>09:00 - 12:00</span> <span>3 min</span></div>
+      <div class="speaker">Apresentador 4</div>
+      <div class="topic">S3 Lifecycle (Glacier), Sem Deleção & CloudWatch Free Tier</div>
+    </div>
+    <div class="timeline-step active-5">
+      <div class="time"><span>12:00 - 15:00</span> <span>3 min</span></div>
+      <div class="speaker">Apresentador 5</div>
+      <div class="topic">FinOps (&gt;92% Economia), Pilares AWS & Demonstração / Q&A</div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- APRESENTADOR 1 -->
+  <!-- ========================================== -->
+  <div class="speaker-card no-break">
+    <div class="speaker-header">
+      <div class="speaker-title-group">
+        <span class="speaker-number">BLOCO 1</span>
+        <span class="speaker-name">Apresentador 1: Introdução, Desafio de Engenharia & A Quebra de Paradigma</span>
+      </div>
+      <span class="speaker-timer">⏱️ 00:00 às 03:00 (3 min)</span>
+    </div>
+    <div class="speaker-body">
+      <div class="topic-highlight">O Problema Real de Negócio e Por Que a Abordagem Tradicional Falha</div>
+      
+      <div class="box-what-happens">
+        <strong>O que está em jogo (Fundamentação Técnica para o Professor)</strong>
+        O desafio consiste em receber, validar e catalogar centenas de milhares de documentos mensais (PDFs, contratos, exames) de múltiplos clientes para alimentar modelos de Inteligência Artificial. A arquitetura clássica com servidores monolíticos EC2, Application Load Balancers (ALB), NAT Gateways e discos EBS sofre de três falhas capitais: gargalo de I/O por concorrência de uploads pesados, risco de timeouts HTTP e um custo ocioso fixo de mais de \$770/mês mesmo quando não há nenhum usuário enviando arquivos.
+      </div>
+
+      <div class="box-pitch">
+        <strong>A Decisão Arquitetural: Arquitetura 100% Serverless Event-Driven</strong>
+        Substituímos toda a infraestrutura estática por uma malha de serviços nativos gerenciados. Zero instâncias ativas, zero servidores para aplicar patches de segurança no sistema operacional e escalabilidade elástica de zero a milhares de documentos simultâneos, pagando estritamente por milissegundo de execução.
+      </div>
+
+      <div class="box-speaker-script">
+        <strong>🗣️ Fala Recomendada (Roteiro Verbal para o Apresentador 1)</strong>
+        <em>"Professor e colegas: ao projetar uma solução moderna de ingestão de documentos para IA, a pior armadilha de engenharia é colocar um servidor tradicional para intermediar o tráfego dos arquivos binários. Na nossa proposta, quebramos totalmente esse gargalo. Adotamos o modelo Serverless Orientado a Eventos da AWS. Nossa infraestrutura tem Zero CAPEX: ela não custa praticamente nada quando está ociosa e escala instantaneamente para suportar picos de tráfego, garantindo 99.99% de disponibilidade sem intervenção manual."</em>
+      </div>
+
+      <div class="grid-2col">
+        <div class="box-demo">
+          <strong>🖥️ O que mostrar no Simulador na Tela</strong>
+          Na Aba 1 ("Diagrama & Simulação"), mostre a visão geral da nuvem AWS Cloud e o nó de partida "Cliente (app/browser)".
+        </div>
+        <div class="box-qa">
+          <strong>🎓 Pergunta Esperada do Professor & Resposta Rápida</strong>
+          <strong>P:</strong> <em>"Por que não usar instâncias EC2 com Auto Scaling Group?"</em><br>
+          <strong>R:</strong> Auto Scaling de EC2 leva de 3 a 5 minutos para inicializar uma nova VM. No Serverless, a Lambda sobe em milissegundos e o S3 suporta até 3.500 PUTs/segundo por prefixo sem necessidade de aquecimento prévio.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- APRESENTADOR 2 -->
+  <!-- ========================================== -->
+  <div class="speaker-card no-break">
+    <div class="speaker-header">
+      <div class="speaker-title-group">
+        <span class="speaker-number">BLOCO 2</span>
+        <span class="speaker-name">Apresentador 2: Segurança de Borda, Zero-Trust & O Padrão S3 Pre-signed URL</span>
+      </div>
+      <span class="speaker-timer">⏱️ 03:00 às 06:00 (3 min)</span>
+    </div>
+    <div class="speaker-body">
+      <div class="topic-highlight">Ingestão Segura com Pre-signed URLs: Isolamento Criptográfico e Zero Tráfego no Backend</div>
+      
+      <div class="box-what-happens">
+        <strong>A Mecânica da Ingestão Segura (Passo a Passo Arquitetural)</strong>
+        1. <strong>AWS WAF:</strong> Filtra requisições maliciosas na borda (regras gerenciadas contra injeção SQL, XSS e bots).<br>
+        2. <strong>Amazon Cognito:</strong> Autentica o usuário e emite token JWT com a claim <code>sub</code> (identificador único imutável).<br>
+        3. <strong>Amazon API Gateway + Lambda:</strong> O cliente envia <em>apenas metadados leves</em> (nome e tamanho). A Lambda valida as permissões e gera uma <strong>URL pré-assinada (Presigned URL)</strong> com algoritmo AWS SigV4, válida por apenas 5 minutos.<br>
+        4. <strong>Upload Direto no S3:</strong> O cliente realiza o PUT do arquivo pesado diretamente no bucket S3 usando a URL assinada, sob o prefixo rigoroso <code>usuario-{id}/</code>.
+      </div>
+
+      <div class="box-pitch">
+        <strong>Valor de Engenharia e FinOps (O Grande Diferencial)</strong>
+        O binário de 10 MB, 50 MB ou 500 MB <strong>NUNCA passa pelo API Gateway nem por Lambdas</strong>. Isso contorna o limite rígido de 10 MB do payload do API Gateway, economiza 100% de custos de transferência de dados e impede ataques de sequestro de sessão (IDOR), pois a chave de assinatura gerada pela Lambda é restrita ao prefixo do próprio usuário autenticado.
+      </div>
+
+      <div class="box-speaker-script">
+        <strong>🗣️ Fala Recomendada (Roteiro Verbal para o Apresentador 2)</strong>
+        <em>"Professor, aqui aplicamos o princípio Zero-Trust no mais alto rigor. O cliente jamais recebe permissão direta no S3 e nosso backend jamais toca nos bytes do arquivo durante a ingestão. Ao solicitar o upload, o Cognito extrai a identidade criptográfica do usuário. A Lambda assina uma URL temporária com escopo restrito à pasta exclusiva daquele usuário. O upload acontece direto da máquina do cliente para o S3 via TLS 1.3 com criptografia SSE-KMS. Isso elimina qualquer risco de um cliente sobrescrever ou ler documentos de outro cliente."</em>
+      </div>
+
+      <div class="grid-2col">
+        <div class="box-demo">
+          <strong>🖥️ O que mostrar no Simulador na Tela</strong>
+          Ative os Slides 1, 2, 3 e 4 do modo apresentação no diagrama. Destaque o balão PPT mostrando a rotação da linha tracejada laranja (URL assinada) e a linha verde direta para o S3.
+        </div>
+        <div class="box-qa">
+          <strong>🎓 Pergunta Esperada do Professor & Resposta Rápida</strong>
+          <strong>P:</strong> <em>"O que impede um usuário mal-intencionado de usar a Presigned URL para subir um arquivo de 10 GB e gerar custos?"</em><br>
+          <strong>R:</strong> A Lambda injeta condições restritivas na política da Presigned URL (cabeçalho <code>content-length-range</code>), rejeitando sumariamente qualquer arquivo que exceda o limite estipulado antes mesmo do upload ser concluído.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- ========================================== -->
+  <!-- APRESENTADOR 3 -->
+  <!-- ========================================== -->
+  <div class="speaker-card no-break">
+    <div class="speaker-header">
+      <div class="speaker-title-group">
+        <span class="speaker-number">BLOCO 3</span>
+        <span class="speaker-name">Apresentador 3: Orquestração Assíncrona & Pipeline de Inteligência Artificial</span>
+      </div>
+      <span class="speaker-timer">⏱️ 06:00 às 09:00 (3 min)</span>
+    </div>
+    <div class="speaker-body">
+      <div class="topic-highlight">EventBridge, Step Functions, OCR com Textract e Vetorização RAG no Amazon Bedrock</div>
+      
+      <div class="box-what-happens">
+        <strong>Como a Mágica Acontece Após o Upload Concluído</strong>
+        Assim que o arquivo aterrissa no S3, o S3 emite o evento nativo <code>s3:ObjectCreated</code> para o <strong>Amazon EventBridge</strong>. O barramento de eventos avalia regras de roteamento e dispara a execução de uma máquina de estados no <strong>AWS Step Functions</strong>.<br>
+        • <strong>Step 1 (Sanitização):</strong> Validação de extensões permitidas e verificação de integridade via checksum SHA-256.<br>
+        • <strong>Step 2 (OCR Inteligente):</strong> O <strong>Amazon Textract</strong> extrai texto puro, formulários e tabelas com precisão estruturada.<br>
+        • <strong>Step 3 (Vetorização Semântica):</strong> O <strong>Amazon Bedrock (Titan Embeddings V2)</strong> converte o texto extraído em vetores matemáticos de 1536 dimensões, viabilizando busca semântica em base RAG.<br>
+        • <strong>Step 4 (Persistência & Notificação):</strong> Metadados são salvos no <strong>Amazon DynamoDB</strong> e o <strong>Amazon SNS</strong> notifica o app do cliente em tempo real.
+      </div>
+
+      <div class="box-pitch">
+        <strong>Resiliência e Desacoplamento de Estado (Reliability Pillar)</strong>
+        Ao usar Step Functions em vez de encadear Lambdas chamando outras Lambdas, eliminamos o anti-padrão de "Lambda Spaghetti". O Step Functions gerencia retries com backoff exponencial nativo em caso de sobrecarga de APIs externas, garantindo que nenhum documento seja perdido em caso de falha transitória.
+      </div>
+
+      <div class="box-speaker-script">
+        <strong>🗣️ Fala Recomendada (Roteiro Verbal para o Apresentador 3)</strong>
+        <em>"Professor, para a camada de processamento de IA, desacoplamento é a palavra-chave. O upload do cliente é totalmente assíncrono: o usuário não fica esperando com a tela travada. O EventBridge escuta a criação do arquivo e inicia o orquestrador Step Functions. O Textract executa a extração semântica e o Amazon Bedrock gera os embeddings vetoriais para nossa arquitetura RAG. Todo o estado é catalogado no DynamoDB com Point-in-Time Recovery e o cliente recebe um push imediato via SNS assim que a indexação termina."</em>
+      </div>
+
+      <div class="grid-2col">
+        <div class="box-demo">
+          <strong>🖥️ O que mostrar no Simulador na Tela</strong>
+          Navegue até a Aba 2 ("Orquestração Enterprise") ou mostre no diagrama os nós de Step Functions, Textract, Bedrock e DynamoDB com as animações de fluxo ativadas.
+        </div>
+        <div class="box-qa">
+          <strong>🎓 Pergunta Esperada do Professor & Resposta Rápida</strong>
+          <strong>P:</strong> <em>"Por que utilizar Step Functions Express Workflows em vez de Standard Workflows?"</em><br>
+          <strong>R:</strong> Express Workflows custam apenas \$1.00 por milhão de execuções (vs \$25.00/milhão em Standard), são otimizados para pipelines de curta duração (< 5 minutos) e processam mais de 100.000 eventos por segundo com latência ultrabaixa.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- APRESENTADOR 4 -->
+  <!-- ========================================== -->
+  <div class="speaker-card no-break">
+    <div class="speaker-header">
+      <div class="speaker-title-group">
+        <span class="speaker-number">BLOCO 4</span>
+        <span class="speaker-name">Apresentador 4: Ciclo de Vida dos Dados (Lifecycle), Arquivamento Perpétuo & Observabilidade</span>
+      </div>
+      <span class="speaker-timer">⏱️ 09:00 às 12:00 (3 min)</span>
+    </div>
+    <div class="speaker-body">
+      <div class="topic-highlight">S3 Lifecycle: 95.7% de Redução Automática no Mês 13, Dados Preservados & CloudWatch Free Tier</div>
+      
+      <div class="box-what-happens">
+        <strong>A Decisão Estratégica: Os Arquivos NUNCA são Deletados</strong>
+        Em sistemas tradicionais, empresas deletam arquivos antigos para não pagar armazenamento caro. Em empresas que utilizam IA, **deletar dados é destruir o maior ativo da organização**. Arquivos históricos são o combustível necessário para re-treinar modelos, avaliar drift semântico e refinar bases de conhecimento.<br>
+        • <strong>Dia 0 a 365 (S3 Standard):</strong> Acesso imediato em milissegundos (\$0.023/GB/mês) para operações frequentes do dia a dia.<br>
+        • <strong>Dia 366+ (S3 Glacier Deep Archive):</strong> A regra de ciclo de vida nativa da AWS move o arquivo automaticamente sem alterar nome, chave ou bucket. O custo despenca para **\$0.00099 por GB/mês (95.7% de economia)**.
+      </div>
+
+      <div class="box-pitch">
+        <strong>Observabilidade Desmistificada: Amazon CloudWatch & Regras de Ouro FinOps</strong>
+        Demonstramos na prática que observabilidade na AWS não precisa ser cara:
+        1. <strong>Free Tier Permanente:</strong> A AWS fornece 5 GB de ingestão de logs e 5 GB de retenção gratuitos todo mês para sempre. Nosso workload de 50.000 docs gera ~122 MB/mês (apenas 2.4% da cota gratuita), resultando em **\$0.00 de custo de logs**.<br>
+        2. <strong>Política de Retenção de 30 Dias:</strong> Evita a armadilha do <em>"Never Expire"</em>, que acumula gigabytes de logs antigos gerando custos invisíveis.<br>
+        3. <strong>Logs Estruturados em JSON:</strong> Permitem consultas ultra-rápidas no CloudWatch Insights pagando apenas pelos bytes escaneados.
+      </div>
+
+      <div class="box-speaker-script">
+        <strong>🗣️ Fala Recomendada (Roteiro Verbal para o Apresentador 4)</strong>
+        <em>"Professor, este é um dos pontos mais elogiados pelos arquitetos da AWS: como armazenar milhões de documentos para sempre sem falir a empresa. Nossa regra de ciclo de vida transiciona os dados com mais de um ano para o Glacier Deep Archive. 1 Terabyte de contratos no S3 Standard custa \$23 dólares por mês; esse mesmo Terabyte no Glacier Deep Archive custa apenas \$0.99 de dólar por mês! E na observabilidade, configuramos o CloudWatch para operar 100% dentro do Free Tier permanente de 5 GB, garantindo auditoria completa sem gastar um único centavo extra."</em>
+      </div>
+
+      <div class="grid-2col">
+        <div class="box-demo">
+          <strong>🖥️ O que mostrar no Simulador na Tela</strong>
+          Na Aba 4 ("FinOps & Custos"), aponte para o banner explicativo da Regra dos 365 Dias e para o painel dedicado do CloudWatch com o badge "✓ 100% Coberto pelo Free Tier".
+        </div>
+        <div class="box-qa">
+          <strong>🎓 Pergunta Esperada do Professor & Resposta Rápida</strong>
+          <strong>P:</strong> <em>"Se precisarmos de um documento arquivado no Glacier Deep Archive para re-treinar a IA, quanto tempo leva para recuperá-lo?"</em><br>
+          <strong>R:</strong> O Glacier Deep Archive oferece recuperação padrão de 12 horas e bulk de 48 horas a custos irrisórios (\$0.002/GB). Como o re-treinamento de IA é um processo batch planejado, essa latência é perfeitamente aceitável e gera economia massiva.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- ========================================== -->
+  <!-- APRESENTADOR 5 -->
+  <!-- ========================================== -->
+  <div class="speaker-card no-break">
+    <div class="speaker-header">
+      <div class="speaker-title-group">
+        <span class="speaker-number">BLOCO 5</span>
+        <span class="speaker-name">Apresentador 5: Análise FinOps Comparativa, Síntese Well-Architected & Conclusão</span>
+      </div>
+      <span class="speaker-timer">⏱️ 12:00 às 15:00 (3 min)</span>
+    </div>
+    <div class="speaker-body">
+      <div class="topic-highlight">O Impacto Financeiro da Solução: 92.7% de Redução de Custos e Alinhamento aos 6 Pilares</div>
+      
+      <div class="box-what-happens">
+        <strong>Os Números Comprovados no Simulador (Para o Workload Base)</strong>
+        Considerando 50.000 documentos/mês (2.5 MB/doc = 122.1 GB novos/mês), 40% processados por IA e 5.000 usuários ativos:<br>
+        • <strong>Custo Mensal Inicial da Solução:</strong> Apenas **\$ 42.45 / mês** (ou **\$ 0.00084 por documento** processado).<br>
+        • <strong>Custo da Infraestrutura Tradicional Equivalente:</strong> **\$ 770.21 / mês** (EC2 t3.xlarge redundante + ALB + NAT Gateway + EBS + licenças).<br>
+        • <strong>Economia Líquida Acumulada no Ano 1:</strong> **\$ 8.819,50** (Redução de **92.7%** na fatura da nuvem).<br>
+        • <strong>Economia Projetada em 36 Meses:</strong> Mais de **\$ 27.264,00** preservados no caixa da empresa.
+      </div>
+
+      <div class="box-pitch">
+        <strong>Síntese nos 6 Pilares do AWS Well-Architected Framework</strong>
+        1. <strong>Segurança:</strong> Criptografia ponta a ponta (SSE-KMS + TLS 1.3), Cognito Zero-Trust, isolamento por tenant no S3.<br>
+        2. <strong>Confiabilidade:</strong> Multi-AZ transparente por padrão em todos os serviços gerenciados; retries automáticos no Step Functions.<br>
+        3. <strong>Eficiência de Desempenho:</strong> Uploads paralelos de alta vazão no S3 via Presigned URL sem gargalos em servidores intermediários.<br>
+        4. <strong>Otimização de Custos:</strong> 100% OPEX sob demanda; Glacier Deep Archive com 95.7% de corte e Free Tier maximizado.<br>
+        5. <strong>Excelência Operacional:</strong> Métricas estruturadas no CloudWatch, rastreamento de ponta a ponta e governança automatizada.<br>
+        6. <strong>Sustentabilidade:</strong> Eliminação de servidores ociosos consumindo eletricidade contínua nos datacenters.
+      </div>
+
+      <div class="box-speaker-script">
+        <strong>🗣️ Fala Recomendada (Roteiro Verbal para o Apresentador 5 - Fechamento de Ouro)</strong>
+        <em>"Professor, para concluir nossa apresentação: demonstramos que uma arquitetura em nuvem de excelência não precisa ser complexa nem cara. Por apenas \$42 dólares mensais, entregamos uma infraestrutura corporativa que processa 50 mil documentos com segurança de nível bancário e IA generativa integrada. Em relação ao modelo legado com servidores fixos, geramos mais de 92% de economia imediata. Convidamos o senhor agora a explorar nosso simulador interativo na tela, alterar os parâmetros de volumetria e inspecionar em tempo real o reflexo nos gráficos e nas políticas de IAM. Muito obrigado, estamos prontos para suas considerações e perguntas!"</em>
+      </div>
+
+      <div class="grid-2col">
+        <div class="box-demo">
+          <strong>🖥️ O que mostrar no Simulador na Tela</strong>
+          Na Aba 4 ("FinOps & Custos"), mostre os cartões de KPI (Economia de 92.7%), o gráfico de linha da Curva de Custo Acumulado e o gráfico de rosca de Distribuição por Categoria. Mova o slider de volumetria para demonstrar a reatividade instantânea da matemática.
+        </div>
+        <div class="box-qa">
+          <strong>🎓 Pergunta Esperada do Professor & Resposta Rápida</strong>
+          <strong>P:</strong> <em>"O que acontece se a volumetria disparar de 50 mil para 500 mil documentos no mês que vem?"</em><br>
+          <strong>R:</strong> A arquitetura absorve o aumento automaticamente sem necessidade de provisionamento prévio. O custo unitário por documento continua estável em fração de centavos e os descontos de tier do S3 e Textract entram em ação para baratear ainda mais o custo unitário.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span>Simulador de Arquitetura AWS • Caso 2: Gestão de Documentos para IA</span>
+    <span>Documento de Apresentação Executiva • Tempo Total Cronometrado: 15 Minutos</span>
+    <span>Servidor Ativo: http://localhost:3000</span>
+  </div>
+
+</body>
+</html>
