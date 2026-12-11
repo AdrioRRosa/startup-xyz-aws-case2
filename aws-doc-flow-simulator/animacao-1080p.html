@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1.0" />
+  <title>Startup XYZ — Animação Técnica Serverless AWS (1080p)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060911;
+      font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, #0c1628 0%, #060911 72%);
+      position: relative;
+    }
+    svg#arch-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      shape-rendering: geometricPrecision;
+      text-rendering: geometricPrecision;
+    }
+    /* HUD minimalista apenas no modo interativo (oculto durante captura 1080p) */
+    .hud {
+      position: fixed;
+      bottom: 14px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: #cbd5e1;
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+    .hud button {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    body.capture-mode .hud { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <svg id="arch-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="bg-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(56, 189, 248, 0.045)" stroke-width="1" />
+        </pattern>
+        <radialGradient id="ambient-glow" cx="50%" cy="42%" r="60%">
+          <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.09" />
+          <stop offset="55%" stop-color="#6366f1" stop-opacity="0.03" />
+          <stop offset="100%" stop-color="#060911" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- Filtros de brilho (glow) -->
+        <filter id="glow-cyan" x="-45%" y="-45%" width="190%" height="190%">
+          <feGaussianBlur stdDeviation="4.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="glow-green" x="-35%" y="-35%" width="170%" height="170%">
+          <feGaussianBlur stdDeviation="6" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="glow-amber" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="glow-strong" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="7" result="blur1" />
+          <feGaussianBlur stdDeviation="3" result="blur2" />
+          <feMerge>
+            <feMergeNode in="blur1" />
+            <feMergeNode in="blur2" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <!-- Marcadores de seta -->
+        <marker id="arr-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#22d3ee" />
+        </marker>
+        <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#10b981" />
+        </marker>
+        <marker id="arr-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#a855f7" />
+        </marker>
+        <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#f59e0b" />
+        </marker>
+        <marker id="arr-pink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#ec4899" />
+        </marker>
+        <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#ef4444" />
+        </marker>
+        <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#64748b" />
+        </marker>
+      </defs>
+
+      <!-- Fundo dark mode -->
+      <rect x="0" y="0" width="1600" height="900" fill="#060911" />
+      <rect x="0" y="0" width="1600" height="900" fill="url(#bg-grid)" />
+      <rect x="0" y="0" width="1600" height="900" fill="url(#ambient-glow)" />
+
+      <!-- Container Principal AWS Cloud -->
+      <rect x="184" y="16" width="1396" height="768" rx="16" fill="rgba(11, 18, 33, 0.72)" stroke="#1e293b" stroke-width="1.6" />
+      <g transform="translate(200, 24)">
+        <rect x="0" y="0" width="386" height="25" rx="6" fill="rgba(15, 23, 42, 0.9)" stroke="#334155" stroke-width="1" />
+        <image href="assets/aws-icons/aws-cloud.svg" x="8" y="3" width="19" height="19" />
+        <text x="34" y="16.5" fill="#e2e8f0" font-size="11.2" font-weight="700" letter-spacing="0.2">AWS Cloud</text>
+        <text x="102" y="16.5" fill="#94a3b8" font-size="10.5" font-weight="500">• Região us-east-1 (Multi-AZ • Serverless Zero-Trust)</text>
+      </g>
+
+      <!-- =====================================================================
+           LINHAS SUTIS DE TELEMETRIA DA CAMADA TRANSVERSAL (BASE -> SERVIÇOS)
+           ===================================================================== -->
+      <g id="layer-telemetry">
+        <!-- 1. AWS IAM -> AWS IAM Role -->
+        <path id="tel-path-iam" d="M 185 802 L 185 495 L 731 495 L 731 472" fill="none" stroke="rgba(244, 63, 94, 0.24)" stroke-width="1.4" stroke-dasharray="4 5" />
+        <!-- 2. AWS KMS -> Amazon S3 docs-ia -->
+        <path id="tel-path-kms" d="M 485 802 L 485 792 L 1568 792 L 1568 412 L 1220 412 L 1220 400" fill="none" stroke="rgba(168, 85, 247, 0.24)" stroke-width="1.4" stroke-dasharray="4 5" />
+        <!-- 3. Amazon CloudWatch -> Step Functions & Lambda -->
+        <path id="tel-path-cw" d="M 790 802 L 790 770" fill="none" stroke="rgba(56, 189, 248, 0.28)" stroke-width="1.4" stroke-dasharray="4 5" />
+        <!-- 4. AWS X-Ray -> API GW / Cognito -->
+        <path id="tel-path-xray" d="M 1095 802 L 1095 792 L 501 792 L 501 472" fill="none" stroke="rgba(192, 132, 252, 0.25)" stroke-width="1.4" stroke-dasharray="4 5" />
+        <!-- 5. S3 Lifecycle Automation -> Glacier Deep Archive -->
+        <path id="tel-path-life" d="M 1397 802 L 1397 792 L 1564 792 L 1564 418 L 1441 418 L 1441 368" fill="none" stroke="rgba(16, 185, 129, 0.26)" stroke-width="1.4" stroke-dasharray="4 5" />
+
+        <!-- Partículas sutis de telemetria contínua -->
+        <circle id="tel-dot-1" r="2.8" fill="#fb7185" opacity="0.7" />
+        <circle id="tel-dot-2" r="2.8" fill="#c084fc" opacity="0.7" />
+        <circle id="tel-dot-3" r="2.8" fill="#38bdf8" opacity="0.75" />
+        <circle id="tel-dot-4" r="2.8" fill="#e879f9" opacity="0.7" />
+        <circle id="tel-dot-5" r="2.8" fill="#34d399" opacity="0.75" />
+      </g>
+
+      <!-- =====================================================================
+           CONEXÕES PRINCIPAIS DO FLUXO DE DADOS (COM TRACEJADO ANIMADO)
+           ===================================================================== -->
+      <g id="layer-connections">
+        <!-- 1. Cliente -> WAF -->
+        <path id="path-1" d="M 162 267 L 212 267" fill="none" stroke="#1e293b" stroke-width="2.6" />
+        <path id="path-1-active" d="M 162 267 L 212 267" fill="none" stroke="#22d3ee" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arr-cyan)" opacity="0.35" />
+
+        <!-- WAF -> API Gateway -->
+        <path id="path-2" d="M 362 267 L 412 267" fill="none" stroke="#1e293b" stroke-width="2.6" />
+        <path id="path-2-active" d="M 362 267 L 412 267" fill="none" stroke="#10b981" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arr-green)" opacity="0.3" />
+
+        <!-- API Gateway <-> Cognito -->
+        <path id="path-jwt" d="M 501 340 L 501 386" fill="none" stroke="#1e293b" stroke-width="2.4" />
+        <path id="path-jwt-active" d="M 501 340 L 501 386" fill="none" stroke="#ec4899" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#arr-pink)" opacity="0.3" />
+
+        <!-- 2. API Gateway -> Lambda -->
+        <path id="path-3" d="M 590 267 L 645 267" fill="none" stroke="#1e293b" stroke-width="2.6" />
+        <path id="path-3-active" d="M 590 267 L 645 267" fill="none" stroke="#a855f7" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arr-purple)" opacity="0.3" />
+
+        <!-- Lambda <-> IAM Role -->
+        <path id="path-iam" d="M 731 340 L 731 386" fill="none" stroke="#1e293b" stroke-width="2.2" />
+        <path id="path-iam-active" d="M 731 340 L 731 386" fill="none" stroke="#f43f5e" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arr-red)" opacity="0.35" />
+
+        <!-- 3. Lambda assina SigV4 S3 -->
+        <path id="path-sigv4" d="M 817 267 L 952 267" fill="none" stroke="#1e293b" stroke-width="2.2" />
+        <path id="path-sigv4-active" d="M 817 267 L 952 267" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-amber)" opacity="0.3" />
+
+        <!-- 4. Retorno Presigned URL (Lambda -> Cliente) -->
+        <path id="path-4-return" d="M 731 195 L 731 114 L 116 114 L 116 193" fill="none" stroke="#1e293b" stroke-width="2.4" />
+        <path id="path-4-active" d="M 731 195 L 731 114 L 116 114 L 116 193" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#arr-green)" opacity="0.3" />
+
+        <!-- 5. Upload direto Cliente -> S3 Standard (desvia do título Amazon S3) -->
+        <path id="path-5-upload" d="M 88 195 L 88 72 L 1205 72 L 1205 201 L 1050 201 L 1050 211" fill="none" stroke="#1e293b" stroke-width="2.6" />
+        <path id="path-5-active" d="M 88 195 L 88 72 L 1205 72 L 1205 201 L 1050 201 L 1050 211" fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-dasharray="9 6" marker-end="url(#arr-amber)" opacity="0.3" />
+
+        <!-- Lifecycle Rule: S3 Standard -> Glacier Deep Archive -->
+        <path id="path-lifecycle" d="M 1145 289 L 1341 289" fill="none" stroke="#1e293b" stroke-width="2.4" />
+        <path id="path-lifecycle-active" d="M 1145 289 L 1341 289" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arr-cyan)" opacity="0.35" />
+
+        <!-- S3 ObjectCreated -> EventBridge -->
+        <path id="path-eb" d="M 1050 368 L 1050 486 L 288 486 L 288 548" fill="none" stroke="#1e293b" stroke-width="2.4" />
+        <path id="path-eb-active" d="M 1050 368 L 1050 486 L 288 486 L 288 548" fill="none" stroke="#10b981" stroke-width="2.6" stroke-dasharray="8 5" marker-end="url(#arr-green)" opacity="0.3" />
+
+        <!-- EventBridge -> Step Functions -->
+        <path id="path-sf-start" d="M 358 620 L 430 620" fill="none" stroke="#1e293b" stroke-width="2.4" />
+        <path id="path-sf-start-active" d="M 358 620 L 430 620" fill="none" stroke="#a855f7" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arr-purple)" opacity="0.35" />
+
+        <!-- Conectores internos do Step Functions -->
+        <path id="sf-link-1" d="M 592 608 L 624 608" fill="none" stroke="#334155" stroke-width="2.4" marker-end="url(#arr-slate)" />
+        <path id="sf-link-2" d="M 786 608 L 818 608" fill="none" stroke="#334155" stroke-width="2.4" marker-end="url(#arr-slate)" />
+        <path id="sf-link-3" d="M 980 608 L 1012 608" fill="none" stroke="#334155" stroke-width="2.4" marker-end="url(#arr-slate)" />
+        <path id="sf-link-4" d="M 1174 608 L 1206 608" fill="none" stroke="#334155" stroke-width="2.4" marker-end="url(#arr-slate)" />
+        <path id="sf-link-5" d="M 1368 608 L 1436 608" fill="none" stroke="#334155" stroke-width="2.4" marker-end="url(#arr-slate)" />
+      </g>
+
+      <!-- =====================================================================
+           RÓTULOS DAS CONEXÕES (PILLS LEGÍVEIS, ZERO CORTE)
+           ===================================================================== -->
+      <g id="layer-edge-labels" font-size="10.2" font-weight="700" text-anchor="middle">
+        <!-- Corridor 5 -->
+        <g transform="translate(555, 72)">
+          <rect x="-215" y="-14" width="430" height="27" rx="8" fill="#0b1120" stroke="#f59e0b" stroke-opacity="0.7" stroke-width="1.2" />
+          <text x="0" y="3.5" fill="#fcd34d">5. PUT / GET direto no S3 com URL assinada (TLS 1.3 • até 5 GB)</text>
+        </g>
+        <g transform="translate(945, 72)">
+          <rect x="-44" y="-11" width="88" height="22" rx="6" fill="#0f172a" stroke="#f59e0b" stroke-opacity="0.65" stroke-width="1" />
+          <text x="0" y="3.2" fill="#fde68a" font-size="9.5">1.8 MB PUT</text>
+        </g>
+
+        <!-- Corridor 4 -->
+        <g transform="translate(425, 114)">
+          <rect x="-180" y="-13" width="360" height="25" rx="7" fill="#0b1120" stroke="#10b981" stroke-opacity="0.65" stroke-width="1.1" />
+          <text x="0" y="3" fill="#6ee7b7">4. Lambda devolve Presigned URL (SigV4 • TTL ~5 min)</text>
+        </g>
+
+        <!-- 1. POST + JWT -->
+        <text x="187" y="257" fill="#67e8f9" font-size="10">1. POST</text>
+        <text x="187" y="282" fill="#94a3b8" font-size="9">+ JWT</text>
+
+        <!-- OK -->
+        <rect x="373" y="246" width="28" height="16" rx="4" fill="#0b1120" stroke="#10b981" stroke-opacity="0.55" />
+        <text x="387" y="257.5" fill="#34d399" font-size="9.5">OK</text>
+
+        <!-- Valida JWT -->
+        <rect x="466" y="355" width="70" height="17" rx="4" fill="#0b1120" stroke="#ec4899" stroke-opacity="0.55" />
+        <text x="501" y="367" fill="#f9a8d4" font-size="9.2">Valida JWT</text>
+
+        <!-- 2. Invoca -->
+        <text x="617.5" y="257" fill="#c084fc" font-size="10">2. Invoca</text>
+
+        <!-- Put / Get Only -->
+        <rect x="687" y="355" width="88" height="17" rx="4" fill="#0b1120" stroke="#f43f5e" stroke-opacity="0.55" />
+        <text x="731" y="367" fill="#fda4af" font-size="9.2">Put / Get Only</text>
+
+        <!-- 3. Assina SigV4 -->
+        <text x="876" y="257" fill="#fbbf24" font-size="10">3. Assina</text>
+        <text x="876" y="282" fill="#94a3b8" font-size="9">SigV4</text>
+
+        <!-- S3 ObjectCreated -->
+        <g transform="translate(665, 486)">
+          <rect x="-138" y="-12" width="276" height="23" rx="6" fill="#0b1120" stroke="#10b981" stroke-opacity="0.65" stroke-width="1.1" />
+          <text x="0" y="3" fill="#34d399" font-size="10">Gatilho s3:ObjectCreated (100% Assíncrono)</text>
+        </g>
+
+        <!-- Start -->
+        <rect x="366" y="598" width="38" height="17" rx="4" fill="#0b1120" stroke="#a855f7" stroke-opacity="0.6" />
+        <text x="385" y="610" fill="#d8b4fe" font-size="9.5">Start</text>
+
+        <!-- Labels Step Functions -->
+        <text x="609" y="599" fill="#94a3b8" font-size="9">Limpo</text>
+        <text x="803" y="599" fill="#94a3b8" font-size="9">Texto</text>
+        <text x="997" y="599" fill="#94a3b8" font-size="9">Audit</text>
+        <text x="1191" y="599" fill="#94a3b8" font-size="9">Push</text>
+      </g>
+
+      <!-- =====================================================================
+           BLOCOS DE SERVIÇO — LINHA PRINCIPAL & SUB-CAMADAS
+           ===================================================================== -->
+      <!-- 1. Cliente -->
+      <g id="node-client" transform="translate(28, 195)">
+        <rect id="card-client-bg" x="0" y="0" width="134" height="145" rx="12" fill="#0f172a" stroke="#3b82f6" stroke-width="1.8" />
+        <image href="assets/aws-icons/user.svg" x="45" y="14" width="44" height="44" />
+        <text x="67" y="76" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">Cliente</text>
+        <text x="67" y="92" fill="#94a3b8" font-size="9.8" text-anchor="middle">(App / Web Browser)</text>
+        <rect x="14" y="109" width="106" height="22" rx="6" fill="rgba(59, 130, 246, 0.16)" stroke="#3b82f6" stroke-opacity="0.45" />
+        <text x="67" y="123.5" fill="#93c5fd" font-size="9.5" font-weight="700" text-anchor="middle">JWT Auth • TLS 1.3</text>
+      </g>
+
+      <!-- 2. AWS WAF (brilha em verde ao validar) -->
+      <g id="node-waf" transform="translate(212, 195)">
+        <rect id="card-waf-halo" x="-5" y="-5" width="160" height="155" rx="16" fill="none" stroke="#10b981" stroke-width="3" opacity="0" filter="url(#glow-green)" />
+        <rect id="card-waf-bg" x="0" y="0" width="150" height="145" rx="12" fill="#131929" stroke="#f43f5e" stroke-width="2" />
+        <image href="assets/aws-icons/waf.svg" x="53" y="13" width="44" height="44" />
+        <text x="75" y="74" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">AWS WAF</text>
+        <text id="waf-sub" x="75" y="89" fill="#fda4af" font-size="9.8" font-weight="600" text-anchor="middle">Firewall L7 de Borda</text>
+        <text x="75" y="108" fill="#cbd5e1" font-size="9.2" text-anchor="middle">• Anti-SQLi / XSS</text>
+        <text x="75" y="122" fill="#cbd5e1" font-size="9.2" text-anchor="middle">• Rate Limit &amp; Bots</text>
+        <rect id="waf-badge" x="26" y="128" width="98" height="13" rx="4" fill="rgba(16, 185, 129, 0.22)" opacity="0" />
+        <text id="waf-badge-txt" x="75" y="137.5" fill="#34d399" font-size="8.5" font-weight="800" text-anchor="middle" opacity="0">VALIDADO • OK</text>
+      </g>
+
+      <!-- 3. Amazon API Gateway -->
+      <g id="node-apigw" transform="translate(412, 195)">
+        <rect id="card-apigw-halo" x="-4" y="-4" width="186" height="153" rx="15" fill="none" stroke="#a855f7" stroke-width="2.5" opacity="0" filter="url(#glow-cyan)" />
+        <rect id="card-apigw-bg" x="0" y="0" width="178" height="145" rx="12" fill="#131929" stroke="#a855f7" stroke-width="2" />
+        <image href="assets/aws-icons/api-gateway.svg" x="67" y="13" width="44" height="44" />
+        <text x="89" y="74" fill="#f8fafc" font-size="12.5" font-weight="700" text-anchor="middle">Amazon API Gateway</text>
+        <text x="89" y="89" fill="#d8b4fe" font-size="9.8" font-weight="600" text-anchor="middle">REST Gateway</text>
+        <text x="89" y="109" fill="#cbd5e1" font-size="9.2" text-anchor="middle">• POST /documentos</text>
+        <text x="89" y="124" fill="#cbd5e1" font-size="9.2" text-anchor="middle">• JSON Schema &amp; CORS</text>
+      </g>
+
+      <!-- 3b. Amazon Cognito -->
+      <g id="node-cognito" transform="translate(412, 386)">
+        <rect id="card-cognito-halo" x="-4" y="-4" width="186" height="94" rx="14" fill="none" stroke="#10b981" stroke-width="2.5" opacity="0" filter="url(#glow-green)" />
+        <rect id="card-cognito-bg" x="0" y="0" width="178" height="86" rx="11" fill="#131929" stroke="#ec4899" stroke-width="1.8" />
+        <image href="assets/aws-icons/cognito.svg" x="14" y="21" width="42" height="42" />
+        <text x="115" y="28" fill="#f8fafc" font-size="11.8" font-weight="700" text-anchor="middle">Amazon Cognito</text>
+        <text x="115" y="43" fill="#f9a8d4" font-size="9.5" font-weight="600" text-anchor="middle">Authorizer JWT</text>
+        <text x="115" y="59" fill="#cbd5e1" font-size="8.8" text-anchor="middle">Valida claim 'sub' (ID)</text>
+        <text x="115" y="72" fill="#94a3b8" font-size="8.8" text-anchor="middle">Bloqueia IDOR (401)</text>
+      </g>
+
+      <!-- 4. AWS Lambda -->
+      <g id="node-lambda" transform="translate(645, 195)">
+        <rect id="card-lambda-halo" x="-4" y="-4" width="180" height="153" rx="15" fill="none" stroke="#f59e0b" stroke-width="2.6" opacity="0" filter="url(#glow-amber)" />
+        <rect id="card-lambda-bg" x="0" y="0" width="172" height="145" rx="12" fill="#17161e" stroke="#f59e0b" stroke-width="2" />
+        <image href="assets/aws-icons/lambda.svg" x="64" y="13" width="44" height="44" />
+        <text x="86" y="74" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">AWS Lambda</text>
+        <text x="86" y="89" fill="#fcd34d" font-size="9.8" font-weight="600" text-anchor="middle">Gerador Presigned URL</text>
+        <text x="86" y="109" fill="#cbd5e1" font-size="9.2" text-anchor="middle">• Isola usuario-{id}/uuid</text>
+        <text x="86" y="124" fill="#cbd5e1" font-size="9.2" text-anchor="middle">• Assina PUT/GET (5 min)</text>
+      </g>
+
+      <!-- 4b. AWS IAM Role -->
+      <g id="node-iam" transform="translate(645, 386)">
+        <rect id="card-iam-bg" x="0" y="0" width="172" height="86" rx="11" fill="#17141f" stroke="#f43f5e" stroke-width="1.8" />
+        <image href="assets/aws-icons/iam.svg" x="13" y="22" width="40" height="40" />
+        <text x="110" y="28" fill="#f8fafc" font-size="11.8" font-weight="700" text-anchor="middle">AWS IAM Role</text>
+        <text x="110" y="43" fill="#fda4af" font-size="9.5" font-weight="600" text-anchor="middle">Menor Privilégio</text>
+        <text x="110" y="59" fill="#cbd5e1" font-size="8.8" text-anchor="middle">s3:PutObject / GetOnly</text>
+        <text x="110" y="72" fill="#94a3b8" font-size="8.8" text-anchor="middle">Sem Delete / Sem List</text>
+      </g>
+
+      <!-- =====================================================================
+           AMAZON S3 — BUCKET DOCS-IA + LIFECYCLE + GLACIER DEEP ARCHIVE
+           ===================================================================== -->
+      <g id="node-s3-group" transform="translate(935, 165)">
+        <rect id="card-s3-group-bg" x="0" y="0" width="622" height="235" rx="14" fill="rgba(16, 185, 129, 0.05)" stroke="#10b981" stroke-width="1.8" />
+        <image href="assets/aws-icons/s3.svg" x="14" y="10" width="24" height="24" />
+        <text x="45" y="26.5" fill="#f8fafc" font-size="12.5" font-weight="700">Amazon S3 — bucket <tspan fill="#34d399">docs-ia</tspan></text>
+        <text x="606" y="26" fill="#94a3b8" font-size="9.5" font-weight="600" text-anchor="end">Block Public Access: <tspan fill="#34d399">ON</tspan> • SSE-KMS • Versionamento</text>
+
+        <!-- S3 Standard -->
+        <g id="node-s3-std" transform="translate(20, 46)">
+          <rect id="card-s3std-halo" x="-4" y="-4" width="198" height="162" rx="14" fill="none" stroke="#10b981" stroke-width="2.8" opacity="0" filter="url(#glow-green)" />
+          <rect id="card-s3std-bg" x="0" y="0" width="190" height="154" rx="11" fill="#0d1b22" stroke="#10b981" stroke-width="1.8" />
+          <image href="assets/aws-icons/s3-standard.svg" x="72" y="12" width="46" height="46" />
+          <text x="95" y="75" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">S3 Standard</text>
+          <text x="95" y="92" fill="#34d399" font-size="10" font-weight="600" text-anchor="middle">Dia 0 a 12 meses</text>
+          <text x="95" y="108" fill="#cbd5e1" font-size="9.3" text-anchor="middle">Acesso Imediato (ms)</text>
+          <rect x="20" y="120" width="150" height="22" rx="6" fill="rgba(16, 185, 129, 0.16)" stroke="#10b981" stroke-opacity="0.4" />
+          <text x="95" y="134.5" fill="#6ee7b7" font-size="9.8" font-weight="700" text-anchor="middle">$0.023 / GB-mês</text>
+        </g>
+
+        <!-- Lifecycle Rule Badge (acima da linha y=289 -> local y=124) -->
+        <g id="node-lifecycle" transform="translate(238, 56)">
+          <rect x="0" y="0" width="140" height="58" rx="9" fill="#0f172a" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.3" />
+          <image href="assets/aws-icons/s3-lifecycle.svg" x="55" y="6" width="30" height="30" />
+          <text x="70" y="48" fill="#bae6fd" font-size="10.2" font-weight="700" text-anchor="middle">Lifecycle Rule</text>
+        </g>
+        <text x="308" y="146" fill="#cbd5e1" font-size="9.8" font-weight="700" text-anchor="middle">Após 365 dias</text>
+        <text x="308" y="160" fill="#34d399" font-size="9.8" font-weight="700" text-anchor="middle">Economiza 95.7%</text>
+
+        <!-- Glacier Deep Archive -->
+        <g id="node-glacier" transform="translate(410, 46)">
+          <rect id="card-glacier-halo" x="-4" y="-4" width="200" height="162" rx="14" fill="none" stroke="#22d3ee" stroke-width="2.8" opacity="0" filter="url(#glow-cyan)" />
+          <rect id="card-glacier-bg" x="0" y="0" width="192" height="154" rx="11" fill="#0c1c28" stroke="#0ea5e9" stroke-width="1.8" />
+          <image href="assets/aws-icons/glacier-deep.svg" x="73" y="12" width="46" height="46" />
+          <text x="96" y="75" fill="#f8fafc" font-size="12.5" font-weight="700" text-anchor="middle">Glacier Deep Archive</text>
+          <text x="96" y="92" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="middle">Acima de 12 meses</text>
+          <text x="96" y="108" fill="#cbd5e1" font-size="9.3" text-anchor="middle">Retenção Compliance</text>
+          <rect x="20" y="120" width="152" height="22" rx="6" fill="rgba(14, 165, 233, 0.16)" stroke="#0ea5e9" stroke-opacity="0.45" />
+          <text x="96" y="134.5" fill="#7dd3fc" font-size="9.8" font-weight="700" text-anchor="middle">$0.00099 / GB-mês</text>
+        </g>
+
+        <text x="602" y="221" fill="#94a3b8" font-size="9.8" text-anchor="end">Prefixos: <tspan fill="#cbd5e1" font-family="monospace">docs-ia/usuario-{id}/uuid-contrato.pdf</tspan></text>
+      </g>
+
+      <!-- =====================================================================
+           EVENTBRIDGE & ORQUESTRAÇÃO AWS STEP FUNCTIONS
+           ===================================================================== -->
+      <!-- EventBridge -->
+      <g id="node-eventbridge" transform="translate(218, 550)">
+        <rect id="card-eb-halo" x="-4" y="-4" width="148" height="148" rx="15" fill="none" stroke="#10b981" stroke-width="2.6" opacity="0" filter="url(#glow-green)" />
+        <rect id="card-eb-bg" x="0" y="0" width="140" height="140" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="1.8" />
+        <image href="assets/aws-icons/eventbridge.svg" x="48" y="16" width="44" height="44" />
+        <text x="70" y="80" fill="#f8fafc" font-size="12.5" font-weight="700" text-anchor="middle">EventBridge</text>
+        <text x="70" y="96" fill="#34d399" font-size="9.8" font-weight="600" text-anchor="middle">Default Event Bus</text>
+        <text x="70" y="116" fill="#cbd5e1" font-size="9.2" text-anchor="middle">Roteamento por Regra</text>
+      </g>
+
+      <!-- Container Step Functions -->
+      <g id="node-sf-container" transform="translate(410, 506)">
+        <rect x="0" y="0" width="1146" height="264" rx="14" fill="rgba(168, 85, 247, 0.045)" stroke="#9333ea" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="6 5" />
+        <image href="assets/aws-icons/step-functions.svg" x="14" y="10" width="22" height="22" />
+        <text x="44" y="25" fill="#e879f9" font-size="12.2" font-weight="700">AWS Step Functions</text>
+        <text x="172" y="25" fill="#cbd5e1" font-size="10.5" font-weight="600">ValidateAndProcessDoc (Express Workflow)</text>
+
+        <!-- Bloco 1: Antivírus -->
+        <g id="sf-block-1" transform="translate(22, 44)">
+          <rect id="sf-halo-1" x="-4" y="-4" width="168" height="124" rx="14" fill="none" stroke="#22c55e" stroke-width="3.2" opacity="0" filter="url(#glow-green)" />
+          <rect id="sf-bg-1" x="0" y="0" width="160" height="116" rx="11" fill="#131826" stroke="#334155" stroke-width="1.8" />
+          <image href="assets/aws-icons/guardduty.svg" x="60" y="11" width="40" height="40" />
+          <text x="80" y="68" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">1. Antivírus</text>
+          <text x="80" y="84" fill="#34d399" font-size="9.5" font-weight="600" text-anchor="middle">GuardDuty / ClamAV</text>
+          <text x="80" y="100" fill="#94a3b8" font-size="9" text-anchor="middle">Magic Bytes &amp; Scan</text>
+        </g>
+
+        <!-- Bloco 2: Textract -->
+        <g id="sf-block-2" transform="translate(216, 44)">
+          <rect id="sf-halo-2" x="-4" y="-4" width="168" height="124" rx="14" fill="none" stroke="#22c55e" stroke-width="3.2" opacity="0" filter="url(#glow-green)" />
+          <rect id="sf-bg-2" x="0" y="0" width="160" height="116" rx="11" fill="#131826" stroke="#334155" stroke-width="1.8" />
+          <image href="assets/aws-icons/textract.svg" x="60" y="11" width="40" height="40" />
+          <text x="80" y="68" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">2. Textract</text>
+          <text x="80" y="84" fill="#38bdf8" font-size="9.5" font-weight="600" text-anchor="middle">OCR &amp; Tabelas</text>
+          <text x="80" y="100" fill="#94a3b8" font-size="9" text-anchor="middle">Extrai Texto Estrut.</text>
+        </g>
+
+        <!-- Bloco 3: Bedrock IA -->
+        <g id="sf-block-3" transform="translate(410, 44)">
+          <rect id="sf-halo-3" x="-4" y="-4" width="168" height="124" rx="14" fill="none" stroke="#22c55e" stroke-width="3.2" opacity="0" filter="url(#glow-green)" />
+          <rect id="sf-bg-3" x="0" y="0" width="160" height="116" rx="11" fill="#131826" stroke="#334155" stroke-width="1.8" />
+          <image href="assets/aws-icons/bedrock.svg" x="60" y="11" width="40" height="40" />
+          <text x="80" y="68" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">3. Bedrock IA</text>
+          <text x="80" y="84" fill="#c084fc" font-size="9.5" font-weight="600" text-anchor="middle">Titan Embeddings</text>
+          <text x="80" y="100" fill="#94a3b8" font-size="9" text-anchor="middle">Vetores 1536d (RAG)</text>
+        </g>
+
+        <!-- Bloco 4: DynamoDB -->
+        <g id="sf-block-4" transform="translate(604, 44)">
+          <rect id="sf-halo-4" x="-4" y="-4" width="168" height="124" rx="14" fill="none" stroke="#22c55e" stroke-width="3.2" opacity="0" filter="url(#glow-green)" />
+          <rect id="sf-bg-4" x="0" y="0" width="160" height="116" rx="11" fill="#131826" stroke="#334155" stroke-width="1.8" />
+          <image href="assets/aws-icons/dynamodb.svg" x="60" y="11" width="40" height="40" />
+          <text x="80" y="68" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">4. DynamoDB</text>
+          <text x="80" y="84" fill="#fbbf24" font-size="9.5" font-weight="600" text-anchor="middle">DocumentosAudit</text>
+          <text x="80" y="100" fill="#94a3b8" font-size="9" text-anchor="middle">Hash SHA-256 + PITR</text>
+        </g>
+
+        <!-- Bloco 5: Amazon SNS -->
+        <g id="sf-block-5" transform="translate(798, 44)">
+          <rect id="sf-halo-5" x="-4" y="-4" width="168" height="124" rx="14" fill="none" stroke="#22c55e" stroke-width="3.2" opacity="0" filter="url(#glow-green)" />
+          <rect id="sf-bg-5" x="0" y="0" width="160" height="116" rx="11" fill="#131826" stroke="#334155" stroke-width="1.8" />
+          <image href="assets/aws-icons/sns.svg" x="60" y="11" width="40" height="40" />
+          <text x="80" y="68" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">5. Amazon SNS</text>
+          <text x="80" y="84" fill="#f472b6" font-size="9.5" font-weight="600" text-anchor="middle">WebSocket / Alert</text>
+          <text x="80" y="100" fill="#94a3b8" font-size="9" text-anchor="middle">Notifica Cliente/SOC</text>
+        </g>
+
+        <!-- Selo SUCCEEDED pulsando em verde -->
+        <g id="node-succeeded" transform="translate(1068, 102)">
+          <circle id="succeeded-pulse" cx="0" cy="0" r="34" fill="rgba(16, 185, 129, 0.25)" stroke="#10b981" stroke-width="2" opacity="0" filter="url(#glow-green)" />
+          <circle id="succeeded-ring" cx="0" cy="0" r="29" fill="rgba(16, 185, 129, 0.14)" stroke="#10b981" stroke-opacity="0.45" stroke-width="2.2" />
+          <path id="succeeded-check" d="M -11 0 L -3 8 L 12 -8" fill="none" stroke="#34d399" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+          <text id="succeeded-txt" x="0" y="48" fill="#34d399" font-size="10.5" font-weight="800" letter-spacing="0.7" text-anchor="middle" opacity="0.6">SUCCEEDED</text>
+        </g>
+
+        <!-- Ramo de Quarentena (Contingência Malware) -->
+        <g opacity="0.62">
+          <path d="M 102 160 L 102 192" fill="none" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-red)" />
+          <rect x="108" y="166" width="76" height="16" rx="4" fill="#450a0a" stroke="#ef4444" stroke-opacity="0.5" />
+          <text x="146" y="177" fill="#fca5a5" font-size="8.2" font-weight="700" text-anchor="middle">Catch: Malware</text>
+
+          <g transform="translate(22, 194)">
+            <rect x="0" y="0" width="194" height="54" rx="9" fill="#171923" stroke="#ef4444" stroke-opacity="0.65" stroke-width="1.4" />
+            <image href="assets/aws-icons/alert.svg" x="14" y="12" width="30" height="30" />
+            <text x="115" y="24" fill="#f8fafc" font-size="10.8" font-weight="700" text-anchor="middle">QuarantineDocument</text>
+            <text x="115" y="39" fill="#fca5a5" font-size="8.8" text-anchor="middle">Move &amp; bloqueia objeto</text>
+          </g>
+          <path d="M 216 221 L 254 221" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arr-red)" />
+
+          <g transform="translate(256, 194)">
+            <rect x="0" y="0" width="204" height="54" rx="9" fill="#171923" stroke="#ef4444" stroke-opacity="0.65" stroke-width="1.4" />
+            <image href="assets/aws-icons/s3-bucket.svg" x="14" y="12" width="30" height="30" />
+            <text x="118" y="24" fill="#e2e8f0" font-size="10.8" font-weight="700" font-family="monospace" text-anchor="middle">s3://docs-quarantine</text>
+            <text x="118" y="39" fill="#94a3b8" font-size="8.8" text-anchor="middle">Cofre Isolado (Zero IA)</text>
+          </g>
+          <path d="M 460 221 L 502 221" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arr-red)" />
+
+          <g transform="translate(504, 194)">
+            <rect x="0" y="0" width="160" height="54" rx="9" fill="#450a0a" fill-opacity="0.7" stroke="#ef4444" stroke-width="1.4" />
+            <text x="80" y="25" fill="#fecaca" font-size="11.5" font-weight="800" text-anchor="middle">✕ FAILED</text>
+            <text x="80" y="40" fill="#fca5a5" font-size="8.8" text-anchor="middle">Execução Abortada</text>
+          </g>
+
+          <path d="M 664 221 L 878 221 L 878 162" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-pink)" />
+          <rect x="735" y="211" width="76" height="17" rx="4" fill="#1e1b2e" stroke="#f43f5e" stroke-opacity="0.5" />
+          <text x="773" y="223" fill="#fbcfe8" font-size="8.5" font-weight="700" text-anchor="middle">Alerta SecOps</text>
+        </g>
+      </g>
+
+      <!-- =====================================================================
+           CAMADA TRANSVERSAL NA BASE DO ECRÃ (TELEMETRIA E GOVERNANÇA)
+           ===================================================================== -->
+      <g id="layer-transversal" transform="translate(28, 802)">
+        <rect x="0" y="0" width="1552" height="86" rx="11" fill="rgba(12, 19, 34, 0.9)" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="5 4" />
+        <text x="16" y="16.5" fill="#38bdf8" font-size="9.8" font-weight="800" letter-spacing="0.6">CAMADA TRANSVERSAL — SEGURANÇA, CRIPTOGRAFIA, OBSERVABILIDADE &amp; LIFECYCLE (ATUA EM TODAS AS ETAPAS)</text>
+
+        <!-- 1. AWS IAM -->
+        <g transform="translate(16, 25)">
+          <rect x="0" y="0" width="288" height="51" rx="8" fill="#151725" stroke="#f43f5e" stroke-opacity="0.7" stroke-width="1.4" />
+          <image href="assets/aws-icons/iam.svg" x="12" y="10" width="31" height="31" />
+          <text x="53" y="22" fill="#f8fafc" font-size="11.2" font-weight="700">AWS IAM</text>
+          <text x="53" y="38" fill="#fda4af" font-size="9" font-weight="500">Políticas &amp; Menor Privilégio Zero-Trust</text>
+        </g>
+
+        <!-- 2. AWS KMS -->
+        <g transform="translate(322, 25)">
+          <rect x="0" y="0" width="288" height="51" rx="8" fill="#181526" stroke="#a855f7" stroke-opacity="0.7" stroke-width="1.4" />
+          <image href="assets/aws-icons/kms.svg" x="12" y="10" width="31" height="31" />
+          <text x="53" y="22" fill="#f8fafc" font-size="11.2" font-weight="700">AWS KMS</text>
+          <text x="53" y="38" fill="#d8b4fe" font-size="9" font-weight="500">Criptografia SSE-KMS em Repouso (AES-256)</text>
+        </g>
+
+        <!-- 3. Amazon CloudWatch -->
+        <g transform="translate(628, 25)">
+          <rect x="0" y="0" width="298" height="51" rx="8" fill="#111b2a" stroke="#38bdf8" stroke-opacity="0.75" stroke-width="1.4" />
+          <image href="assets/aws-icons/cloudwatch.svg" x="12" y="10" width="31" height="31" />
+          <text x="53" y="22" fill="#f8fafc" font-size="11.2" font-weight="700">Amazon CloudWatch</text>
+          <text x="53" y="38" fill="#7dd3fc" font-size="9" font-weight="500">Logs, Métricas, Audit &amp; Alarmes (5 GB Free)</text>
+        </g>
+
+        <!-- 4. AWS X-Ray -->
+        <g transform="translate(944, 25)">
+          <rect x="0" y="0" width="288" height="51" rx="8" fill="#171628" stroke="#c084fc" stroke-opacity="0.7" stroke-width="1.4" />
+          <image href="assets/aws-icons/xray.svg" x="12" y="10" width="31" height="31" />
+          <text x="53" y="22" fill="#f8fafc" font-size="11.2" font-weight="700">AWS X-Ray</text>
+          <text x="53" y="38" fill="#e9d5ff" font-size="9" font-weight="500">Tracing Distribuído ponta a ponta</text>
+        </g>
+
+        <!-- 5. S3 Lifecycle Automation -->
+        <g transform="translate(1250, 25)">
+          <rect x="0" y="0" width="286" height="51" rx="8" fill="#101f23" stroke="#10b981" stroke-opacity="0.7" stroke-width="1.4" />
+          <image href="assets/aws-icons/s3-bucket.svg" x="12" y="10" width="31" height="31" />
+          <text x="53" y="22" fill="#f8fafc" font-size="11.2" font-weight="700">S3 Lifecycle Automation</text>
+          <text x="53" y="38" fill="#6ee7b7" font-size="9" font-weight="500">Standard ➔ Glacier Deep Archive (365 dias)</text>
+        </g>
+      </g>
+
+      <!-- =====================================================================
+           PARTÍCULAS / PULSOS DE LUZ EM TEMPO REAL
+           ===================================================================== -->
+      <g id="layer-pulses">
+        <!-- Pulso Ciano Principal (Início e Borda) -->
+        <g id="pulse-cyan" opacity="0" filter="url(#glow-strong)">
+          <circle cx="0" cy="0" r="10" fill="rgba(34, 211, 238, 0.35)" />
+          <circle cx="0" cy="0" r="5.5" fill="#22d3ee" />
+          <circle cx="0" cy="0" r="2.2" fill="#ffffff" />
+        </g>
+
+        <!-- Pulso JWT Cognito (Rosa) -->
+        <g id="pulse-jwt" opacity="0" filter="url(#glow-cyan)">
+          <circle cx="0" cy="0" r="8" fill="rgba(236, 72, 153, 0.35)" />
+          <circle cx="0" cy="0" r="4.2" fill="#f472b6" />
+          <circle cx="0" cy="0" r="1.8" fill="#ffffff" />
+        </g>
+
+        <!-- Pulso Presigned URL Retorno (Verde) -->
+        <g id="pulse-url" opacity="0" filter="url(#glow-strong)">
+          <circle cx="0" cy="0" r="10" fill="rgba(16, 185, 129, 0.35)" />
+          <circle cx="0" cy="0" r="5.5" fill="#10b981" />
+          <circle cx="0" cy="0" r="2.2" fill="#ecfdf5" />
+        </g>
+
+        <!-- Pacote de Dados Iluminado (Upload Direto -> S3 -> Glacier) -->
+        <g id="pulse-upload" opacity="0" filter="url(#glow-strong)">
+          <rect x="-12" y="-8" width="24" height="16" rx="5" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5" />
+          <text x="0" y="3" fill="#0f172a" font-size="8" font-weight="900" text-anchor="middle">PDF</text>
+        </g>
+
+        <!-- Pulso Lifecycle Glacier (Ciano Frio) -->
+        <g id="pulse-glacier" opacity="0" filter="url(#glow-cyan)">
+          <circle cx="0" cy="0" r="9.5" fill="rgba(56, 189, 248, 0.35)" />
+          <circle cx="0" cy="0" r="5.2" fill="#38bdf8" />
+          <circle cx="0" cy="0" r="2" fill="#ffffff" />
+        </g>
+
+        <!-- Pulso Orquestração EventBridge -> Step Functions (Verde Esmeralda) -->
+        <g id="pulse-sf" opacity="0" filter="url(#glow-strong)">
+          <circle cx="0" cy="0" r="9.5" fill="rgba(34, 197, 94, 0.38)" />
+          <circle cx="0" cy="0" r="5" fill="#22c55e" />
+          <circle cx="0" cy="0" r="2" fill="#ffffff" />
+        </g>
+      </g>
+    </svg>
+
+    <div class="hud">
+      <div class="hud-dot"></div>
+      <span id="hud-time">0.0s / 22.0s</span>
+      <button id="hud-toggle" type="button">Pausar</button>
+      <button id="hud-restart" type="button">Reiniciar</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DURATION = 22.0;
+      const params = new URLSearchParams(window.location.search);
+      const isCapture = params.get('capture') === '1';
+      if (isCapture) {
+        document.body.classList.add('capture-mode');
+      }
+
+      const svg = document.getElementById('arch-svg');
+
+      // Helpers matemáticos
+      const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const segProgress = (t, start, end) => clamp01((t - start) / (end - start));
+
+      // Cache dos caminhos SVG para getPointAtLength
+      const paths = {
+        p1: document.getElementById('path-1'),
+        p2: document.getElementById('path-2'),
+        pJwt: document.getElementById('path-jwt'),
+        p3: document.getElementById('path-3'),
+        p4: document.getElementById('path-4-return'),
+        p5: document.getElementById('path-5-upload'),
+        pLife: document.getElementById('path-lifecycle'),
+        pEb: document.getElementById('path-eb'),
+        pSfStart: document.getElementById('path-sf-start'),
+        sf1: document.getElementById('sf-link-1'),
+        sf2: document.getElementById('sf-link-2'),
+        sf3: document.getElementById('sf-link-3'),
+        sf4: document.getElementById('sf-link-4'),
+        sf5: document.getElementById('sf-link-5'),
+        tel1: document.getElementById('tel-path-iam'),
+        tel2: document.getElementById('tel-path-kms'),
+        tel3: document.getElementById('tel-path-cw'),
+        tel4: document.getElementById('tel-path-xray'),
+        tel5: document.getElementById('tel-path-life')
+      };
+
+      const dashedActive = [
+        document.getElementById('path-1-active'),
+        document.getElementById('path-2-active'),
+        document.getElementById('path-jwt-active'),
+        document.getElementById('path-3-active'),
+        document.getElementById('path-iam-active'),
+        document.getElementById('path-sigv4-active'),
+        document.getElementById('path-4-active'),
+        document.getElementById('path-5-active'),
+        document.getElementById('path-lifecycle-active'),
+        document.getElementById('path-eb-active'),
+        document.getElementById('path-sf-start-active')
+      ];
+
+      const telPaths = [paths.tel1, paths.tel2, paths.tel3, paths.tel4, paths.tel5];
+      const telDots = [
+        document.getElementById('tel-dot-1'),
+        document.getElementById('tel-dot-2'),
+        document.getElementById('tel-dot-3'),
+        document.getElementById('tel-dot-4'),
+        document.getElementById('tel-dot-5')
+      ];
+
+      const pulses = {
+        cyan: document.getElementById('pulse-cyan'),
+        jwt: document.getElementById('pulse-jwt'),
+        url: document.getElementById('pulse-url'),
+        upload: document.getElementById('pulse-upload'),
+        glacier: document.getElementById('pulse-glacier'),
+        sf: document.getElementById('pulse-sf')
+      };
+
+      const els = {
+        wafBg: document.getElementById('card-waf-bg'),
+        wafHalo: document.getElementById('card-waf-halo'),
+        wafSub: document.getElementById('waf-sub'),
+        wafBadge: document.getElementById('waf-badge'),
+        wafBadgeTxt: document.getElementById('waf-badge-txt'),
+        apigwHalo: document.getElementById('card-apigw-halo'),
+        cognitoHalo: document.getElementById('card-cognito-halo'),
+        cognitoBg: document.getElementById('card-cognito-bg'),
+        lambdaHalo: document.getElementById('card-lambda-halo'),
+        s3stdHalo: document.getElementById('card-s3std-halo'),
+        glacierHalo: document.getElementById('card-glacier-halo'),
+        ebHalo: document.getElementById('card-eb-halo'),
+        succeededPulse: document.getElementById('succeeded-pulse'),
+        succeededRing: document.getElementById('succeeded-ring'),
+        succeededCheck: document.getElementById('succeeded-check'),
+        succeededTxt: document.getElementById('succeeded-txt')
+      };
+
+      const sfHalos = [1, 2, 3, 4, 5].map((i) => document.getElementById('sf-halo-' + i));
+      const sfBgs = [1, 2, 3, 4, 5].map((i) => document.getElementById('sf-bg-' + i));
+
+      function placeOnPath(el, pathEl, frac, opacity) {
+        if (opacity <= 0.01) {
+          el.setAttribute('opacity', '0');
+          return;
+        }
+        const len = pathEl.getTotalLength();
+        const pt = pathEl.getPointAtLength(clamp01(frac) * len);
+        el.setAttribute('transform', `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`);
+        el.setAttribute('opacity', opacity.toFixed(3));
+      }
+
+      // Keyframes de câmera 16:9 estritamente dentro de [0..1600] x [0..900] sem cortar nenhum rótulo
+      const camFrames = [
+        { t: 0.0, vb: [0, 0, 1600, 900] },
+        { t: 0.9, vb: [0, 0, 1600, 900] },
+        { t: 1.7, vb: [10, 174, 592, 333] },       // Zoom Início & Segurança de Borda (Cliente, WAF, API GW, Cognito sem cortes)
+        { t: 4.5, vb: [10, 174, 592, 333] },
+        { t: 5.3, vb: [16, 46, 824, 463.5] },     // Pan p/ API GW + Lambda + IAM + Retorno Presigned URL (Corridor 4 e 5 inteiros)
+        { t: 7.4, vb: [16, 46, 824, 463.5] },
+        { t: 8.1, vb: [0, 0, 1600, 900] },        // Visão completa p/ voo do pacote iluminado até S3 Standard
+        { t: 9.7, vb: [0, 0, 1600, 900] },
+        { t: 10.3, vb: [896, 118, 688, 387] },    // Zoom limpo no bucket S3 -> Lifecycle Rule -> Glacier Deep Archive
+        { t: 11.8, vb: [896, 118, 688, 387] },
+        { t: 12.6, vb: [0, 0, 1600, 900] },       // Plano geral nítido p/ EventBridge -> Step Functions (1..5 -> SUCCEEDED) + Telemetria Transversal
+        { t: 22.0, vb: [0, 0, 1600, 900] }
+      ];
+
+      function computeCamera(t) {
+        for (let i = 0; i < camFrames.length - 1; i++) {
+          const a = camFrames[i];
+          const b = camFrames[i + 1];
+          if (t >= a.t && t <= b.t) {
+            const p = easeInOutCubic(segProgress(t, a.t, b.t));
+            return [
+              lerp(a.vb[0], b.vb[0], p),
+              lerp(a.vb[1], b.vb[1], p),
+              lerp(a.vb[2], b.vb[2], p),
+              lerp(a.vb[3], b.vb[3], p)
+            ];
+          }
+        }
+        return [0, 0, 1600, 900];
+      }
+
+      function renderAt(rawT) {
+        const t = Math.max(0, Math.min(DURATION, rawT));
+
+        // 1. Câmera 16:9 suave
+        const [vx, vy, vw, vh] = computeCamera(t);
+        svg.setAttribute('viewBox', `${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`);
+
+        // 2. Conexões tracejadas animadas em fluxo contínuo
+        const dashOffset = -(t * 36);
+        dashedActive.forEach((p, idx) => {
+          p.setAttribute('stroke-dashoffset', (dashOffset * (idx % 2 === 0 ? 1 : 0.85)).toFixed(1));
+        });
+
+        // Telemetria contínua na base
+        telPaths.forEach((tp, idx) => {
+          tp.setAttribute('stroke-dashoffset', (-t * 22).toFixed(1));
+          const cycle = (t * 0.24 + idx * 0.19) % 1;
+          const fade = Math.sin(cycle * Math.PI);
+          placeOnPath(telDots[idx], tp, cycle, 0.35 + 0.5 * fade);
+        });
+
+        // Reset padrões
+        Object.values(pulses).forEach((p) => p.setAttribute('opacity', '0'));
+
+        // Opacidades das conexões ativas
+        document.getElementById('path-1-active').setAttribute('opacity', t >= 1.2 && t <= 5.0 ? '0.95' : '0.35');
+        document.getElementById('path-2-active').setAttribute('opacity', t >= 2.2 && t <= 5.2 ? '0.95' : '0.35');
+        document.getElementById('path-jwt-active').setAttribute('opacity', t >= 3.2 && t <= 4.8 ? '0.95' : '0.3');
+        document.getElementById('path-3-active').setAttribute('opacity', t >= 4.4 && t <= 6.2 ? '0.95' : '0.3');
+        document.getElementById('path-4-active').setAttribute('opacity', t >= 5.8 && t <= 7.8 ? '0.95' : '0.3');
+        document.getElementById('path-5-active').setAttribute('opacity', t >= 7.6 && t <= 10.2 ? '0.98' : '0.35');
+        document.getElementById('path-lifecycle-active').setAttribute('opacity', t >= 9.6 && t <= 12.0 ? '0.98' : '0.35');
+        document.getElementById('path-eb-active').setAttribute('opacity', t >= 11.2 && t <= 13.6 ? '0.98' : '0.35');
+        document.getElementById('path-sf-start-active').setAttribute('opacity', t >= 12.6 && t <= 14.0 ? '0.95' : '0.35');
+
+        // ===================================================================
+        // FASE 1: INÍCIO E SEGURANÇA DE BORDA (1.2s .. 4.8s)
+        // ===================================================================
+        if (t >= 1.2 && t < 2.2) {
+          placeOnPath(pulses.cyan, paths.p1, segProgress(t, 1.2, 2.2), 1);
+        } else if (t >= 2.7 && t < 3.6) {
+          placeOnPath(pulses.cyan, paths.p2, segProgress(t, 2.7, 3.6), 1);
+        } else if (t >= 4.4 && t < 5.3) {
+          placeOnPath(pulses.cyan, paths.p3, segProgress(t, 4.4, 5.3), 1);
+        }
+
+        // WAF brilha em verde ao validar a requisição
+        const wafGlow = (t >= 2.1 && t <= 4.3)
+          ? Math.sin(segProgress(t, 2.1, 4.3) * Math.PI)
+          : (t > 4.3 ? 0.25 : 0);
+        if (t >= 2.1 && t <= 4.3) {
+          els.wafBg.setAttribute('stroke', '#10b981');
+          els.wafSub.setAttribute('fill', '#34d399');
+          els.wafHalo.setAttribute('opacity', (0.35 + 0.65 * wafGlow).toFixed(2));
+          els.wafBadge.setAttribute('opacity', Math.min(1, wafGlow * 1.4).toFixed(2));
+          els.wafBadgeTxt.setAttribute('opacity', Math.min(1, wafGlow * 1.4).toFixed(2));
+        } else {
+          els.wafBg.setAttribute('stroke', t > 4.3 ? '#10b981' : '#f43f5e');
+          els.wafSub.setAttribute('fill', t > 4.3 ? '#6ee7b7' : '#fda4af');
+          els.wafHalo.setAttribute('opacity', wafGlow.toFixed(2));
+          els.wafBadge.setAttribute('opacity', t > 4.3 ? '0.7' : '0');
+          els.wafBadgeTxt.setAttribute('opacity', t > 4.3 ? '0.7' : '0');
+        }
+
+        // API Gateway + Cognito JWT validation
+        els.apigwHalo.setAttribute('opacity', t >= 3.3 && t <= 4.9 ? '0.85' : '0');
+        if (t >= 3.4 && t < 4.5) {
+          const ping = segProgress(t, 3.4, 4.5);
+          const frac = ping < 0.5 ? ping * 2 : 2 - ping * 2;
+          placeOnPath(pulses.jwt, paths.pJwt, frac, 1);
+        }
+        const cogActive = t >= 3.6 && t <= 4.8;
+        els.cognitoHalo.setAttribute('opacity', cogActive ? '0.9' : '0');
+        els.cognitoBg.setAttribute('stroke', cogActive ? '#10b981' : '#ec4899');
+
+        // ===================================================================
+        // FASE 2: LAMBDA PRESIGNED URL, UPLOAD DIRETO & GLACIER (5.0s .. 11.4s)
+        // ===================================================================
+        els.lambdaHalo.setAttribute('opacity', t >= 5.1 && t <= 6.2 ? '0.95' : '0');
+
+        if (t >= 5.9 && t <= 7.6) {
+          placeOnPath(pulses.url, paths.p4, segProgress(t, 5.9, 7.6), 1);
+        }
+
+        if (t >= 7.8 && t <= 9.8) {
+          placeOnPath(pulses.upload, paths.p5, segProgress(t, 7.8, 9.8), 1);
+        }
+
+        els.s3stdHalo.setAttribute('opacity', t >= 9.5 && t <= 11.4 ? '0.95' : (t > 11.4 ? '0.35' : '0'));
+
+        if (t >= 9.8 && t <= 11.6) {
+          placeOnPath(pulses.glacier, paths.pLife, segProgress(t, 9.8, 11.6), 1);
+        }
+        els.glacierHalo.setAttribute('opacity', t >= 11.0 && t <= 12.6 ? '0.9' : (t > 12.6 ? '0.35' : '0'));
+
+        // ===================================================================
+        // FASE 3: ORQUESTRAÇÃO EVENTBRIDGE & STEP FUNCTIONS (11.2s .. 22.0s)
+        // ===================================================================
+        if (t >= 11.2 && t < 12.9) {
+          placeOnPath(pulses.sf, paths.pEb, segProgress(t, 11.2, 12.9), 1);
+        } else if (t >= 13.0 && t < 13.7) {
+          placeOnPath(pulses.sf, paths.pSfStart, segProgress(t, 13.0, 13.7), 1);
+        }
+        els.ebHalo.setAttribute('opacity', t >= 12.7 && t <= 13.4 ? '0.9' : '0');
+
+        // Sequência dos 5 blocos com contorno verde brilhante:
+        // 1. Antivírus (13.6..14.6), 2. Textract (14.6..15.6), 3. Bedrock IA (15.6..16.6),
+        // 4. DynamoDB (16.6..17.6), 5. Amazon SNS (17.6..18.5)
+        const sfStarts = [13.6, 14.6, 15.6, 16.6, 17.6];
+        const sfLinks = [paths.sf1, paths.sf2, paths.sf3, paths.sf4, paths.sf5];
+
+        for (let i = 0; i < 5; i++) {
+          const st = sfStarts[i];
+          const en = st + 0.9;
+          const done = t >= en;
+          const active = t >= st && t < en;
+          const linkEl = sfLinks[i];
+
+          if (active) {
+            sfHalos[i].setAttribute('opacity', '1');
+            sfBgs[i].setAttribute('stroke', '#22c55e');
+            sfBgs[i].setAttribute('stroke-width', '2.5');
+            linkEl.setAttribute('stroke', '#334155');
+            linkEl.setAttribute('marker-end', 'url(#arr-slate)');
+          } else if (done) {
+            sfHalos[i].setAttribute('opacity', '0.45');
+            sfBgs[i].setAttribute('stroke', '#10b981');
+            sfBgs[i].setAttribute('stroke-width', '2.2');
+            linkEl.setAttribute('stroke', '#22c55e');
+            linkEl.setAttribute('marker-end', 'url(#arr-green)');
+          } else {
+            sfHalos[i].setAttribute('opacity', '0');
+            sfBgs[i].setAttribute('stroke', '#334155');
+            sfBgs[i].setAttribute('stroke-width', '1.8');
+            linkEl.setAttribute('stroke', '#334155');
+            linkEl.setAttribute('marker-end', 'url(#arr-slate)');
+          }
+
+          // Pulso entre blocos
+          const linkStart = st + 0.72;
+          const linkEnd = st + 1.05;
+          if (t >= linkStart && t < linkEnd) {
+            placeOnPath(pulses.sf, linkEl, segProgress(t, linkStart, linkEnd), 1);
+          }
+        }
+
+        // Selo SUCCEEDED pulsando em verde (18.55s em diante)
+        if (t >= 18.55) {
+          const pulseWave = 0.5 + 0.5 * Math.sin((t - 18.55) * 7.2);
+          const scale = 1 + 0.14 * pulseWave;
+          els.succeededPulse.setAttribute('opacity', (0.38 + 0.52 * pulseWave).toFixed(2));
+          els.succeededPulse.setAttribute('transform', `scale(${scale.toFixed(3)})`);
+          els.succeededRing.setAttribute('stroke-opacity', '1');
+          els.succeededRing.setAttribute('fill', 'rgba(16, 185, 129, 0.28)');
+          els.succeededCheck.setAttribute('opacity', '1');
+          els.succeededTxt.setAttribute('opacity', '1');
+        } else {
+          els.succeededPulse.setAttribute('opacity', '0');
+          els.succeededRing.setAttribute('stroke-opacity', '0.4');
+          els.succeededRing.setAttribute('fill', 'rgba(16, 185, 129, 0.08)');
+          els.succeededCheck.setAttribute('opacity', '0.45');
+          els.succeededTxt.setAttribute('opacity', '0.5');
+        }
+
+        const hudTime = document.getElementById('hud-time');
+        if (hudTime) hudTime.textContent = `${t.toFixed(1)}s / ${DURATION.toFixed(1)}s`;
+      }
+
+      // API determinística para gravação em 1080p
+      window.renderAt = renderAt;
+      window.ANIM_DURATION = DURATION;
+
+      renderAt(0);
+
+      if (!isCapture) {
+        let playing = true;
+        let simTime = 0;
+        let lastTs = null;
+        const toggleBtn = document.getElementById('hud-toggle');
+        const restartBtn = document.getElementById('hud-restart');
+
+        toggleBtn.addEventListener('click', () => {
+          playing = !playing;
+          toggleBtn.textContent = playing ? 'Pausar' : 'Reproduzir';
+          lastTs = null;
+        });
+
+        restartBtn.addEventListener('click', () => {
+          simTime = 0;
+          lastTs = null;
+          renderAt(0);
+        });
+
+        function tick(ts) {
+          if (playing) {
+            if (lastTs !== null) {
+              simTime = (simTime + (ts - lastTs) / 1000) % DURATION;
+            }
+            lastTs = ts;
+            renderAt(simTime);
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+    })();
+  </script>
+</body>
+</html>
